@@ -84,12 +84,19 @@
       <div class="card"><h2>Checks <small>last done</small></h2><div id="ov-checks"></div></div>
       <div class="card"><h2>Training gaps</h2><div id="ov-training"></div></div>
     </div>
-    <div class="card mgr-only"><h2>Checks for this pub <small>managers: untick any that don't apply here</small></h2>
+    <div class="card mgr-only"><h2>Checks for this pub <small>untick any that don't apply here – it saves straight away</small></h2>
       <div id="pick-list"></div>
-      <p class="note">The five bar-staff checks (fire alarm, emergency lights, extinguishers, tap flush, water temperatures) always stay on.</p>
-      <label class="f">Your own checks <small>one per line: name | fire or water | every how many days</small>
-        <textarea id="set-checks_extra" style="min-height:90px" placeholder="First aid kit stocked | fire | 30&#10;Clean ice machine | water | 14"></textarea></label>
-      <button class="btn go" type="button" onclick="savePick()">Save check list</button>
+      <h3 style="margin:22px 0 4px;font-size:17px">Your own checks</h3>
+      <div id="own-list"></div>
+      <div class="form" style="margin-top:10px">
+        <label class="f">Task name<input id="own-name" maxlength="80" placeholder="e.g. First aid kit stocked"></label>
+        <label class="f">Department<select id="own-dept" onchange="ownDept()"></select></label>
+        <label class="f" id="own-newdept-wrap" style="display:none">New department name<input id="own-newdept" maxlength="40" placeholder="e.g. Kitchen, Cellar, First aid"></label>
+        <label class="f">How often<select id="own-every" onchange="ownEvery()"><option value="1">Daily</option><option value="7" selected>Weekly</option><option value="14">Every 2 weeks</option><option value="31">Monthly</option><option value="92">Every 3 months</option><option value="183">Every 6 months</option><option value="365">Yearly</option><option value="x">Set a number of days…</option></select></label>
+        <label class="f" id="own-days-wrap" style="display:none">Every how many days<input id="own-days" type="number" min="1" max="3650" inputmode="numeric"></label>
+      </div>
+      <button class="btn go" type="button" onclick="ownAdd()">+ Add this check</button>
+      <p class="note">Fire safety checks are logged on the Fire safety tab, Legionella ones on the Legionella tab, and any other department on the Other checks tab.</p>
     </div>
   </section>
 
@@ -135,6 +142,14 @@
   </section>
 
   <!-- LEGIONELLA -->
+  <section class="cp-panel" id="p-other">
+    <div class="card"><h2>Log a check</h2>
+      <div class="chips" id="other-types"></div>
+      <div id="other-form"></div>
+    </div>
+    <div class="card"><h2>Recent checks</h2><div id="other-hist"></div></div>
+  </section>
+
   <section class="cp-panel" id="p-water">
     <div class="card"><h2>Log a water safety check</h2>
       <div class="chips" id="water-types"></div>
@@ -329,7 +344,7 @@ const FRA_SECTIONS=[
   ['findings','Significant findings','What needs improving. Add each one to the action plan below.']
 ];
 const DOC_CATS=[['Premises licence',12],['Personal licence',12],["Insurance: employers' liability",6],['Insurance: public liability',6],['Insurance: buildings and contents',6],['Tables and chairs permit',6],['Food business registration',12],['Gas safety certificate',6],['Electrical installation (EICR)',12],['PAT testing',6],['Fire alarm service certificate',6],['Emergency lighting certificate',6],['Extinguisher service certificate',6],['Fire risk assessment (signed)',6],['Legionella risk assessment',6],['Music licence (PPL PRS)',12],['TV licence',12],['Waste transfer note',12],['Pest control report',3],['Other',6]];
-let D={Training:[],Checks:[],Actions:[],Settings:[],Documents:[],Security:[],DoorShifts:[]}, SET={}, STAFF=[], WHO='', MGR=false, TAB='overview', CUR={fire:'fire_alarm',water:'legionella_flush'};
+let D={Training:[],Checks:[],Actions:[],Settings:[],Documents:[],Security:[],DoorShifts:[]}, SET={}, STAFF=[], WHO='', MGR=false, TAB='overview', CUR={fire:'fire_alarm',water:'legionella_flush',other:''};
 const $=id=>document.getElementById(id);
 function pub(){return /rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||'')?'br':'bl';}
 /* ── ROLL-OUT WAVES + WHO'S USING THIS IPAD (added 26 Nov 2026) ──
@@ -360,20 +375,37 @@ function jsonSet(k,def){try{return JSON.parse(SET[k]||'')||def}catch(e){return d
 // ── which checks apply here (managers, Overview tab): switch off ones that don't apply (checks_off) and add your own (checks_extra) ──
 // the five bar-staff checks can't be switched off; custom checks are saved as type 'custom' with the check's name as the item
 function slug(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40);}
-function extraRules(){return lines('checks_extra').map(l=>{const p=l.split('|').map(x=>x.trim()),d=parseInt(p[2],10);
-  return p[0]?{key:'custom:'+slug(p[0]),label:p[0],area:/water|legion/i.test(p[1]||'')?'water':'fire',days:d>0?d:30,custom:true}:null;}).filter(Boolean);}
+const AREA_NAME={fire:'Fire safety',water:'Legionella (water)',fra:'Fire risk assessment'};
+const EVERY={1:'daily',7:'weekly',14:'every 2 weeks',31:'monthly',92:'every 3 months',183:'every 6 months',365:'yearly'};
+function everyText(d){return EVERY[d]||'every '+d+' days';}
+function areaOf(dept){return /^fire/i.test(dept)?'fire':/water|legion/i.test(dept)?'water':'other';}
+function deptName(r){return r.area==='other'?r.dept:AREA_NAME[r.area];}
+function extraRules(){return lines('checks_extra').map(l=>{const p=l.split('|').map(x=>x.trim()),d=parseInt(p[2],10),dept=p[1]||'Fire safety';
+  return p[0]?{key:'custom:'+slug(p[0]),label:p[0],dept:dept,area:areaOf(dept),days:d>0?d:30,custom:true}:null;}).filter(Boolean);}
 function applyRules(){const off=lines('checks_off');RULES={};
   Object.keys(BASE_RULES).forEach(k=>{if(STAFF_CHECKS.includes(k)||!off.includes(k))RULES[k]=BASE_RULES[k];});
   extraRules().forEach(r=>{RULES[r.key]=r;});
-  ['fire','water'].forEach(a=>{if(!RULES[CUR[a]]){const f=Object.keys(RULES).find(k=>RULES[k].area===a);if(f)CUR[a]=f;}});}
+  ['fire','water','other'].forEach(a=>{if(!RULES[CUR[a]]){const f=Object.keys(RULES).find(k=>RULES[k].area===a);if(f)CUR[a]=f;}});}
 function typeKey(c){return c.Type==='custom'?'custom:'+slug(c.Item):c.Type;}
 function drawPick(){const el=$('pick-list');if(!el||!MGR)return;const off=lines('checks_off');
-  el.innerHTML=Object.keys(BASE_RULES).filter(k=>!STAFF_CHECKS.includes(k)).map(k=>`<label class="row" style="cursor:pointer"><input type="checkbox" data-k="${k}"${off.includes(k)?'':' checked'} style="width:22px;height:22px;margin-right:10px"><span class="grow">${esc(BASE_RULES[k].label)}</span></label>`).join('');
-  const t=$('set-checks_extra');if(t&&document.activeElement!==t)t.value=SET.checks_extra||'';}
-async function savePick(){const off=[...document.querySelectorAll('#pick-list input')].filter(i=>!i.checked).map(i=>i.dataset.k).join('\n');
-  const extra=$('set-checks_extra').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
-  try{await post({action:'setting',key:'checks_off',value:off});await post({action:'setting',key:'checks_extra',value:extra});SET.checks_off=off;SET.checks_extra=extra;msg('Saved: the check list for this pub.',true);drawAll();}
-  catch(e){msg('Couldn’t save ('+e.message+').',false);}}
+  el.innerHTML=['fire','water','fra'].map(a=>'<h3 style="margin:14px 0 2px;font-size:15px;color:var(--muted)">'+AREA_NAME[a]+'</h3>'+Object.keys(BASE_RULES).filter(k=>BASE_RULES[k].area===a).map(k=>{const st=STAFF_CHECKS.includes(k);
+    return `<label class="row" style="cursor:${st?'default':'pointer'}${st?';opacity:.6':''}"><input type="checkbox" data-k="${k}"${st||!off.includes(k)?' checked':''}${st?' disabled':''} onchange="savePick()" style="width:22px;height:22px;margin-right:10px;flex:none"><span class="grow">${esc(BASE_RULES[k].label)}<small>${st?'Bar staff check – always on':everyText(BASE_RULES[k].days)}</small></span></label>`;}).join('')).join('');
+  const own=extraRules();$('own-list').innerHTML=own.length?own.map(r=>`<div class="row"><div class="grow"><b>${esc(r.label)}</b><small>${esc(deptName(r))} · ${everyText(r.days)}</small></div><button class="btn sm" type="button" onclick="ownRemove('${r.key}')">Remove</button></div>`).join(''):'<p class="note">None added yet.</p>';
+  const sel=$('own-dept');if(sel&&document.activeElement!==sel){const v=sel.value,depts=['Fire safety','Legionella (water)'].concat([...new Set(own.filter(r=>r.area==='other').map(r=>r.dept))]);
+    sel.innerHTML=depts.map(d=>`<option>${esc(d)}</option>`).join('')+'<option value="__new">+ Add a new department…</option>';if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;}}
+function ownDept(){$('own-newdept-wrap').style.display=$('own-dept').value==='__new'?'':'none';if($('own-dept').value==='__new')$('own-newdept').focus();}
+function ownEvery(){$('own-days-wrap').style.display=$('own-every').value==='x'?'':'none';if($('own-every').value==='x')$('own-days').focus();}
+async function saveSetting(key,val,ok){try{await post({action:'setting',key:key,value:val});SET[key]=val;msg(ok,true);drawAll();return true;}catch(e){msg('Couldn’t save ('+e.message+').',false);return false;}}
+async function savePick(){const off=[...document.querySelectorAll('#pick-list input')].filter(i=>!i.disabled&&!i.checked).map(i=>i.dataset.k).join('\n');
+  await saveSetting('checks_off',off,'Saved: the check list for this pub.');}
+async function ownAdd(){const name=$('own-name').value.replace(/\|/g,'/').trim();if(!name){msg('Type the task name first.',false);$('own-name').focus();return}
+  let dept=$('own-dept').value;if(dept==='__new'){dept=$('own-newdept').value.replace(/\|/g,'/').trim();if(!dept){msg('Type the name of the new department.',false);$('own-newdept').focus();return}}
+  let days=$('own-every').value;if(days==='x')days=$('own-days').value;days=parseInt(days,10);if(!(days>0)){msg('Choose how often it needs doing.',false);return}
+  if(extraRules().some(r=>r.key==='custom:'+slug(name))||Object.values(BASE_RULES).some(r=>slug(r.label)===slug(name))){msg('There is already a check called “'+name+'”.',false);return}
+  if(await saveSetting('checks_extra',lines('checks_extra').concat(name+' | '+dept+' | '+days).join('\n'),'Added: '+name+' ('+dept+', '+everyText(days)+')')){
+    $('own-name').value='';$('own-newdept').value='';$('own-days').value='';$('own-every').value='7';ownEvery();$('own-dept').value=dept;ownDept();}}
+async function ownRemove(key){const r=extraRules().find(x=>x.key===key);if(!r||!confirm('Remove “'+r.label+'” from the checks? Anything already logged stays in the records.'))return;
+  await saveSetting('checks_extra',lines('checks_extra').filter(l=>'custom:'+slug(l.split('|')[0].trim())!==key).join('\n'),'Removed: '+r.label);}
 
 // ── status of every check: last done, due date, overdue / soon ──
 function lastOf(type){return D.Checks.filter(c=>typeKey(c)===type).sort((a,b)=>String(b.Date).localeCompare(String(a.Date)))[0];}
@@ -412,9 +444,9 @@ function siaDue(){return (D.Security||[]).map(siaState).filter(x=>x.state!=='ok'
 function openShifts(){return (D.DoorShifts||[]).filter(s=>!s.Finish);}
 function drawTabs(){
   const over=Object.keys(RULES).map(checkStatus).filter(s=>s.state==='over');
-  const n={overview:over.length+gaps().filter(g=>g.state==='over').length,fire:over.filter(s=>s.rule.area==='fire').length,water:over.filter(s=>s.rule.area==='water').length,training:gaps().filter(g=>g.state==='over').length,fra:over.filter(s=>s.rule.area==='fra').length+D.Actions.filter(a=>a.Status!=='Done'&&a.Due&&daysFrom(String(a.Due))<0).length,docs:docsDue().filter(x=>x.state==='over').length,toilets:toiletsDue().length,security:siaDue().filter(x=>x.state==='over').length};
+  const n={overview:over.length+gaps().filter(g=>g.state==='over').length,fire:over.filter(s=>s.rule.area==='fire').length,water:over.filter(s=>s.rule.area==='water').length,other:over.filter(s=>s.rule.area==='other').length,training:gaps().filter(g=>g.state==='over').length,fra:over.filter(s=>s.rule.area==='fra').length+D.Actions.filter(a=>a.Status!=='Done'&&a.Due&&daysFrom(String(a.Due))<0).length,docs:docsDue().filter(x=>x.state==='over').length,toilets:toiletsDue().length,security:siaDue().filter(x=>x.state==='over').length};
   n.overview=Object.keys(RULES).filter(k=>STAFF_CHECKS.includes(k)).map(checkStatus).filter(s=>s.state==='over').length+n.toilets;
-  const T=[['overview','Overview'],['training','Training'],['fire','Fire safety'],['water','Legionella'],['fra','Fire risk assessment'],['toilets','Toilets'],['security','Security'],['licence','Licence'],['docs','Documents'],['print','Print file']];
+  const T=[['overview','Overview'],['training','Training'],['fire','Fire safety'],['water','Legionella'],...(Object.values(RULES).some(r=>r.area==='other')?[['other','Other checks']]:[]),['fra','Fire risk assessment'],['toilets','Toilets'],['security','Security'],['licence','Licence'],['docs','Documents'],['print','Print file']];
   $('cp-tabs').innerHTML=T.map(t=>`<button class="cp-tab" type="button" role="tab" aria-selected="${t[0]===TAB}" onclick="go('${t[0]}')">${t[1]}${n[t[0]]?`<span class="n">${n[t[0]]}</span>`:''}</button>`).join('');
   document.querySelectorAll('.cp-panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+TAB));
 }
@@ -484,7 +516,7 @@ async function trRemove(id){const r=D.Training.find(x=>String(x.ID)===String(id)
 // ── check forms (fire + water) ──
 function drawCheckArea(area){
   const types=Object.keys(RULES).filter(k=>RULES[k].area===area);
-  $(area+'-types').innerHTML=types.map(k=>{const s=checkStatus(k);return `<button type="button" class="chip${CUR[area]===k?' on':''}" onclick="CUR['${area}']='${k}';drawAll()">${esc(RULES[k].label.replace(/ \(.*\)/,''))} ${s.state==='over'?'⚠':''}</button>`}).join('');
+  $(area+'-types').innerHTML=types.map(k=>{const s=checkStatus(k);return `<button type="button" class="chip${CUR[area]===k?' on':''}" onclick="CUR['${area}']='${k}';drawAll()">${RULES[k].area==='other'?esc(RULES[k].dept)+': ':''}${esc(RULES[k].label.replace(/ \(.*\)/,''))} ${s.state==='over'?'⚠':''}</button>`}).join('');
   const k=CUR[area],r=RULES[k],s=checkStatus(k);let h=`<p class="note">${s.last?'Last done '+fmt(String(s.last.Date))+(s.last.By?' by '+esc(s.last.By):'')+' · next due '+fmt(s.due):'No record yet: due now.'}</p>`;
   h+='<div class="form">';
   if(r.item&&!r.multi){const list=lines(r.item);const next=nextCallPoint(list);h+=`<label class="f">${r.item==='call_points'?'Call point tested':'Item'}${list.length?`<select id="ck-item">${list.map(x=>`<option${x===next?' selected':''}>${esc(x)}</option>`).join('')}</select>`:'<input id="ck-item" placeholder="Add the call points on this page (managers) to pick from a list">'}</label>`;}
@@ -646,7 +678,7 @@ async function secSignIn(){const g=(D.Security||[]).find(x=>String(x.ID)===Strin
 async function secSignOut(id){const s=(D.DoorShifts||[]).find(x=>String(x.ID)===String(id));if(!s)return;const t=prompt('Sign out '+s.Name+'. Finish time:',new Date().toTimeString().slice(0,5));if(t===null)return;
   try{const d=await post({action:'doorShift',id,finish:t});s.Finish=d.finish;msg('Signed out: '+s.Name+' at '+d.finish,true);drawAll();}catch(e){msg('Couldn’t save ('+e.message+').',false);}}
 
-function drawAll(){applyRules();drawTabs();drawPick();if(TAB==='overview')drawOverview();if(TAB==='training')drawTraining();if(TAB==='fire')drawCheckArea('fire');if(TAB==='water')drawCheckArea('water');if(TAB==='fra')drawFRA();if(TAB==='licence')drawLicence();if(TAB==='docs')drawDocs();if(TAB==='toilets')drawToilets();if(TAB==='security')drawSecurity();
+function drawAll(){applyRules();drawTabs();drawPick();if(TAB==='overview')drawOverview();if(TAB==='training')drawTraining();if(TAB==='fire')drawCheckArea('fire');if(TAB==='water')drawCheckArea('water');if(TAB==='other')drawCheckArea('other');if(TAB==='fra')drawFRA();if(TAB==='licence')drawLicence();if(TAB==='docs')drawDocs();if(TAB==='toilets')drawToilets();if(TAB==='security')drawSecurity();
   ['call_points','em_lights','extinguishers','outlets','toilet_areas','toilet_every','toilet_hours'].forEach(k=>{const el=$('set-'+k);if(el&&document.activeElement!==el)el.value=SET[k]||'';});}
 
 async function loadStaff(){try{const r=await fetch('https://docs.google.com/spreadsheets/d/'+BL_CFG.endOfNight+'/gviz/tq?tqx=out:csv&sheet=Staff&t='+Date.now(),{cache:'no-store'});
