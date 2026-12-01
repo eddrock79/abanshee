@@ -31,7 +31,7 @@
     ['Health and safety', DASH + '/hs.html'], ['Lost property', site + '/lost-property/'], ['Cocktails', site + '/cocktails/'],
     P === 'br' ? ['Drinks menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'] : ['Drinks menu', 'https://menu.hauntedpubs.co.uk/?bansheestaff='],
     P === 'bl' ? ['Calendar', DASH + '/events.html'] : null, P === 'bl' ? ['Holidays', site + '/holidays/'] : null,
-    ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ['Lighting', DASH + '/lights.html'],
+    ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ['Entertainment invoices', DASH + '/entertainment.html'], ['Lighting', DASH + '/lights.html'],
     P === 'br' ? ['QLC+', DASH + '/qlc.html'] : null, P === 'br' ? ['Sound desk', 'http://192.168.0.24'] : null,
     ['Trello board', P === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca']
   ].filter(Boolean);
@@ -50,8 +50,8 @@
     var FB = 'https://banshee.hauntedpubs.co.uk/';     // fallback copy if the board service can't hand the file out
     var hl = document.createElement('link'); hl.rel = 'stylesheet'; hl.href = 'start-hub2.css?v=16';
     hl.onerror = function () { hl.onerror = null; hl.href = FB + 'start-hub2.css?v=16'; }; document.head.appendChild(hl);
-    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=16';
-    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=16'; document.head.appendChild(y); }; document.head.appendChild(hs);
+    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=17';
+    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=17'; document.head.appendChild(y); }; document.head.appendChild(hs);
   }
   // ── Dashboard layout (main board and sales only) ──
   // live for everyone since 21 Nov 2026
@@ -264,7 +264,7 @@
       document.body.classList.add('dashprev');
       var sales = /[?&]p=sales/.test(location.search);
       var r = document.createElement('div'); r.className = 'hpdashrow';
-      r.innerHTML = '<a href="./"' + (sales ? '' : ' aria-current="page"') + '>Overview</a><a href="./?p=sales"' + (sales ? ' aria-current="page"' : '') + '>Sales</a>' +
+      r.innerHTML = '<a href="./"' + (sales ? '' : ' aria-current="page"') + '>Overview</a><a href="./?p=sales"' + (sales ? ' aria-current="page"' : '') + '>Sales</a><a href="entertainment.html">Entertainment</a>' +
         '<span class="hp-lbl hp-tools-lbl">Manager tools</span>' + TOOLS.map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + x[0] + '</a>'; }).join('');
       wrap.insertBefore(r, wrap.firstChild);
     }
