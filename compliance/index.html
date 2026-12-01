@@ -84,6 +84,13 @@
       <div class="card"><h2>Checks <small>last done</small></h2><div id="ov-checks"></div></div>
       <div class="card"><h2>Training gaps</h2><div id="ov-training"></div></div>
     </div>
+    <div class="card mgr-only"><h2>Checks for this pub <small>managers: untick any that don't apply here</small></h2>
+      <div id="pick-list"></div>
+      <p class="note">The five bar-staff checks (fire alarm, emergency lights, extinguishers, tap flush, water temperatures) always stay on.</p>
+      <label class="f">Your own checks <small>one per line: name | fire or water | every how many days</small>
+        <textarea id="set-checks_extra" style="min-height:90px" placeholder="First aid kit stocked | fire | 30&#10;Clean ice machine | water | 14"></textarea></label>
+      <button class="btn go" type="button" onclick="savePick()">Save check list</button>
+    </div>
   </section>
 
   <!-- TRAINING -->
@@ -289,7 +296,7 @@
 <script>
 const COMPLIANCE_URL='https://script.google.com/macros/s/AKfycbzGitKoipTO-LeDPf3-cK9pkxfSlHqD_dTdcOQLMYlRmSmRmf6wNLBjfhIO_rC-wRPX/exec';
 // how often each check is due (days)
-const RULES={
+const BASE_RULES={
   fire_alarm:{label:'Weekly fire alarm test',area:'fire',days:7,item:'call_points',result:true},
   em_light_month:{label:'Monthly emergency lighting test (flick test)',area:'fire',days:31,item:'em_lights',multi:true,result:true},
   em_light_annual:{label:'Annual 3-hour emergency lighting test',area:'fire',days:365,result:true,engineer:true},
@@ -303,6 +310,7 @@ const RULES={
   legionella_review:{label:'Annual legionella risk assessment review',area:'water',days:365},
   fra_review:{label:'Annual fire risk assessment review',area:'fra',days:365}
 };
+let RULES=Object.assign({},BASE_RULES);   // the checks this pub does: BASE_RULES minus checks_off plus checks_extra (applyRules)
 const COURSES=[
   {id:'alcohol',name:'Alcohol sales training (mandatory, 2 hours)',refresh:0,need:true,topics:['The law on selling alcohol (Licensing (Scotland) Act 2005)','The five licensing objectives','This premises licence, its conditions and operating plan','Age verification: Challenge 25 and accepted ID','Refusing sales: drunkenness and proxy sales','Responsible drinking and drinks promotions','Preventing crime and disorder; protecting children from harm']},
   {id:'challenge25',name:'Challenge 25 refresher',refresh:365,need:true},
@@ -349,9 +357,26 @@ function msg(t,ok){const m=$('cp-msg');m.textContent=t;m.className='msg '+(ok?'o
 function lines(k){return String(SET[k]||'').split('\n').map(s=>s.trim()).filter(Boolean);}
 function outlets(){return lines('outlets').map(l=>{const p=l.split('|').map(s=>s.trim());return {name:p[0],kind:(p[1]||'mixed').toLowerCase(),little:/^y/i.test(p[2]||'')};});}
 function jsonSet(k,def){try{return JSON.parse(SET[k]||'')||def}catch(e){return def}}
+// ── which checks apply here (managers, Overview tab): switch off ones that don't apply (checks_off) and add your own (checks_extra) ──
+// the five bar-staff checks can't be switched off; custom checks are saved as type 'custom' with the check's name as the item
+function slug(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40);}
+function extraRules(){return lines('checks_extra').map(l=>{const p=l.split('|').map(x=>x.trim()),d=parseInt(p[2],10);
+  return p[0]?{key:'custom:'+slug(p[0]),label:p[0],area:/water|legion/i.test(p[1]||'')?'water':'fire',days:d>0?d:30,custom:true}:null;}).filter(Boolean);}
+function applyRules(){const off=lines('checks_off');RULES={};
+  Object.keys(BASE_RULES).forEach(k=>{if(STAFF_CHECKS.includes(k)||!off.includes(k))RULES[k]=BASE_RULES[k];});
+  extraRules().forEach(r=>{RULES[r.key]=r;});
+  ['fire','water'].forEach(a=>{if(!RULES[CUR[a]]){const f=Object.keys(RULES).find(k=>RULES[k].area===a);if(f)CUR[a]=f;}});}
+function typeKey(c){return c.Type==='custom'?'custom:'+slug(c.Item):c.Type;}
+function drawPick(){const el=$('pick-list');if(!el||!MGR)return;const off=lines('checks_off');
+  el.innerHTML=Object.keys(BASE_RULES).filter(k=>!STAFF_CHECKS.includes(k)).map(k=>`<label class="row" style="cursor:pointer"><input type="checkbox" data-k="${k}"${off.includes(k)?'':' checked'} style="width:22px;height:22px;margin-right:10px"><span class="grow">${esc(BASE_RULES[k].label)}</span></label>`).join('');
+  const t=$('set-checks_extra');if(t&&document.activeElement!==t)t.value=SET.checks_extra||'';}
+async function savePick(){const off=[...document.querySelectorAll('#pick-list input')].filter(i=>!i.checked).map(i=>i.dataset.k).join('\n');
+  const extra=$('set-checks_extra').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
+  try{await post({action:'setting',key:'checks_off',value:off});await post({action:'setting',key:'checks_extra',value:extra});SET.checks_off=off;SET.checks_extra=extra;msg('Saved: the check list for this pub.',true);drawAll();}
+  catch(e){msg('Couldn’t save ('+e.message+').',false);}}
 
 // ── status of every check: last done, due date, overdue / soon ──
-function lastOf(type){return D.Checks.filter(c=>c.Type===type).sort((a,b)=>String(b.Date).localeCompare(String(a.Date)))[0];}
+function lastOf(type){return D.Checks.filter(c=>typeKey(c)===type).sort((a,b)=>String(b.Date).localeCompare(String(a.Date)))[0];}
 function checkStatus(type){const r=RULES[type],l=lastOf(type);if(!l)return {type,rule:r,last:null,due:today(),state:'over',left:0};
   const due=addDays(String(l.Date),r.days),left=daysFrom(due);return {type,rule:r,last:l,due,left,state:left<0?'over':left<=(r.days<=7?1:7)?'soon':'ok'};}
 function pillFor(st){return st.state==='over'?(st.last?'<span class="pill over">Overdue</span>':'<span class="pill over">Not done yet</span>'):st.state==='soon'?'<span class="pill soon">Due '+(st.left<=0?'today':'in '+st.left+'d')+'</span>':'<span class="pill ok">OK</span>';}
@@ -473,8 +498,8 @@ function drawCheckArea(area){
   h+=`<label class="f wide">Notes<input id="ck-notes" maxlength="300" placeholder="${r.engineer?'Engineer / company, certificate number':r.drill?'Who took part, anything that went wrong':'Anything to report (faults are added to the snag list)'}"></label></div>`;
   h+=`<button class="btn go" type="button" onclick="ckSave('${k}')">Save check</button>`;
   $(area+'-form').innerHTML=h;
-  const hist=D.Checks.filter(c=>RULES[c.Type]&&RULES[c.Type].area===area).sort((a,b)=>String(b['Logged at']||b.Date).localeCompare(String(a['Logged at']||a.Date))).slice(0,25);
-  $(area+'-hist').innerHTML=hist.length?hist.map(c=>`<div class="row"><div class="grow"><b>${esc(RULES[c.Type].label)}</b>${c.Item?': '+esc(c.Item):''}<small>${fmt(String(c.Date))}${c.By?' · '+esc(c.By):''}${c.Reading!==''&&c.Reading!=null?' · '+esc(c.Reading)+(RULES[c.Type].drill?' min':'°C'):''}${c.Notes?' · '+esc(c.Notes):''}</small></div><span class="pill ${c.Result==='Fail'||c.Result==='Fault'?'over':'ok'}">${esc(c.Result||'Done')}</span></div>`).join(''):'<p class="note">Nothing logged yet.</p>';
+  const hist=D.Checks.filter(c=>RULES[typeKey(c)]&&RULES[typeKey(c)].area===area).sort((a,b)=>String(b['Logged at']||b.Date).localeCompare(String(a['Logged at']||a.Date))).slice(0,25);
+  $(area+'-hist').innerHTML=hist.length?hist.map(c=>`<div class="row"><div class="grow"><b>${esc(RULES[typeKey(c)].label)}</b>${c.Item&&c.Type!=='custom'?': '+esc(c.Item):''}<small>${fmt(String(c.Date))}${c.By?' · '+esc(c.By):''}${c.Reading!==''&&c.Reading!=null?' · '+esc(c.Reading)+(RULES[typeKey(c)].drill?' min':'°C'):''}${c.Notes?' · '+esc(c.Notes):''}</small></div><span class="pill ${c.Result==='Fail'||c.Result==='Fault'?'over':'ok'}">${esc(c.Result||'Done')}</span></div>`).join(''):'<p class="note">Nothing logged yet.</p>';
 }
 function nextCallPoint(list){if(!list.length)return '';const done=D.Checks.filter(c=>c.Type==='fire_alarm').sort((a,b)=>String(b.Date).localeCompare(String(a.Date)));
   for(const x of list){if(!done.some(c=>c.Item===x))return x;}let best=list[0],bd='9999';list.forEach(x=>{const l=done.find(c=>c.Item===x);if(l&&String(l.Date)<bd){bd=String(l.Date);best=x}});return best;}
@@ -489,6 +514,7 @@ async function ckSave(k){const r=RULES[k];let by=$('ck-by').value;if(by==='__oth
     if(r.item==='outlets_little'){const done=all.filter(b=>b.classList.contains('on')).map(b=>b.dataset.x);posts.push({action:'check',type:k,item:done.join(', ')||'(none listed)',result:'Done',date,notes,by});}
     else{const failed=all.filter(b=>b.classList.contains('on')).map(b=>b.dataset.x);posts.push({action:'check',type:k,item:failed.length?'Failed: '+failed.join(', '):'All passed',result:failed.length?'Fail':'Pass',date,notes,by});}}
   else posts.push({action:'check',type:k,item:$('ck-item')?$('ck-item').value:'',result:$('ck-result')?$('ck-result').value:'Done',reading:$('ck-reading')?$('ck-reading').value:'',date,notes,by});
+  if(r.custom)posts.forEach(b=>{b.type='custom';b.item=r.label;});
   posts.forEach(b=>cqAdd(b,{Type:b.type,Date:date,Item:b.item,Result:b.result,Reading:b.reading==null?'':b.reading,By:by,Notes:notes,'Logged at':new Date().toISOString()}));
   const fails=posts.filter(b=>b.result==='Fail');msg('Saved: '+r.label+(fails.length?'. '+fails.length+' result'+(fails.length===1?'':'s')+' failed: please report it and arrange a fix.':''),!fails.length);drawAll();}
 
@@ -533,7 +559,7 @@ function printFile(){const L=jsonSet('licence',{}),f=jsonSet('fra',{}),name=(BL_
   h+='<h2>Licence</h2>'+tbl(['Detail','Value'],[['Premises licence number',L.premises_no||''],['Premises licence holder',L.holder||''],['Designated Premises Manager',L.dpm||''],['Licensing board',L.board||'']])+tbl(['Personal licence holder','Licence number','Refresher due'],lines('plh').map(l=>l.split('|').map(s=>s.trim())));
   h+='<h2 class="pb">Staff training matrix</h2>'+tbl(['Staff'].concat(COURSES.map(c=>c.name)),STAFF.map(s=>[s].concat(COURSES.map(c=>{const r=trainingFor(s,c);return r?fmt(String(r.Date))+(r.Expires?' (to '+fmt(String(r.Expires))+')':''):(c.need?'MISSING':'');}))));
   h+='<h2>Training records</h2>'+tbl(['Staff','Course','Date','Expires','Trainer','Topics covered','Notes'],D.Training.slice().sort((a,b)=>String(a.Staff).localeCompare(String(b.Staff))).map(r=>[r.Staff,r.Course,fmt(String(r.Date)),fmt(String(r.Expires||'')),r.Trainer,r.Topics,r.Notes]));
-  [['fire','Fire safety checks (last 12 months)'],['water','Legionella checks (last 12 months)']].forEach(([a,t])=>{h+='<h2 class="pb">'+t+'</h2>'+tbl(['Date','Check','Item','Result','Reading','By','Notes'],D.Checks.filter(c=>RULES[c.Type]&&RULES[c.Type].area===a&&String(c.Date)>=yearAgo).sort((x,y)=>String(y.Date).localeCompare(String(x.Date))).map(c=>[fmt(String(c.Date)),RULES[c.Type].label,c.Item,c.Result,c.Reading,c.By,c.Notes]));});
+  [['fire','Fire safety checks (last 12 months)'],['water','Legionella checks (last 12 months)']].forEach(([a,t])=>{h+='<h2 class="pb">'+t+'</h2>'+tbl(['Date','Check','Item','Result','Reading','By','Notes'],D.Checks.filter(c=>RULES[typeKey(c)]&&RULES[typeKey(c)].area===a&&String(c.Date)>=yearAgo).sort((x,y)=>String(y.Date).localeCompare(String(x.Date))).map(c=>[fmt(String(c.Date)),RULES[typeKey(c)].label,c.Item,c.Result,c.Reading,c.By,c.Notes]));});
   h+='<h2 class="pb">Fire risk assessment</h2>'+tbl(['Section','Details'],[['Assessed by',f.assessor||''],['Assembly point',f.assembly||''],['Last reviewed',checkStatus('fra_review').last?fmt(String(checkStatus('fra_review').last.Date)):'not recorded']].concat(FRA_SECTIONS.map(s=>[s[1],f[s[0]]||''])));
   h+='<h2>Fire risk assessment action plan</h2>'+tbl(['Finding','Action','Who','Due','Status'],D.Actions.map(a=>[a.Finding,a.Action,a.Owner,fmt(String(a.Due||'')),a.Status==='Done'?'Done '+fmt(String(a['Done date'])):'Open']));
   h+='<h2 class="pb">Door supervisor register</h2>'+tbl(['Name','SIA licence number','Licence expiry','Company','Phone'],(D.Security||[]).map(g=>[g.Name,g['SIA number'],fmt(String(g['SIA expiry']||'')),g.Company,g.Phone]));
@@ -620,7 +646,7 @@ async function secSignIn(){const g=(D.Security||[]).find(x=>String(x.ID)===Strin
 async function secSignOut(id){const s=(D.DoorShifts||[]).find(x=>String(x.ID)===String(id));if(!s)return;const t=prompt('Sign out '+s.Name+'. Finish time:',new Date().toTimeString().slice(0,5));if(t===null)return;
   try{const d=await post({action:'doorShift',id,finish:t});s.Finish=d.finish;msg('Signed out: '+s.Name+' at '+d.finish,true);drawAll();}catch(e){msg('Couldn’t save ('+e.message+').',false);}}
 
-function drawAll(){drawTabs();if(TAB==='overview')drawOverview();if(TAB==='training')drawTraining();if(TAB==='fire')drawCheckArea('fire');if(TAB==='water')drawCheckArea('water');if(TAB==='fra')drawFRA();if(TAB==='licence')drawLicence();if(TAB==='docs')drawDocs();if(TAB==='toilets')drawToilets();if(TAB==='security')drawSecurity();
+function drawAll(){applyRules();drawTabs();drawPick();if(TAB==='overview')drawOverview();if(TAB==='training')drawTraining();if(TAB==='fire')drawCheckArea('fire');if(TAB==='water')drawCheckArea('water');if(TAB==='fra')drawFRA();if(TAB==='licence')drawLicence();if(TAB==='docs')drawDocs();if(TAB==='toilets')drawToilets();if(TAB==='security')drawSecurity();
   ['call_points','em_lights','extinguishers','outlets','toilet_areas','toilet_every','toilet_hours'].forEach(k=>{const el=$('set-'+k);if(el&&document.activeElement!==el)el.value=SET[k]||'';});}
 
 async function loadStaff(){try{const r=await fetch('https://docs.google.com/spreadsheets/d/'+BL_CFG.endOfNight+'/gviz/tq?tqx=out:csv&sheet=Staff&t='+Date.now(),{cache:'no-store'});
