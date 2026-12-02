@@ -31,7 +31,7 @@
     ['Health and safety', DASH + '/hs.html'], ['Lost property', site + '/lost-property/'], ['Cocktails', site + '/cocktails/'],
     P === 'br' ? ['Drinks menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'] : ['Drinks menu', 'https://menu.hauntedpubs.co.uk/?bansheestaff='],
     P === 'bl' ? ['Calendar', DASH + '/events.html'] : null, P === 'bl' ? ['Holidays', site + '/holidays/'] : null,
-    ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ['Entertainment invoices', DASH + '/entertainment.html'], ['Lighting', DASH + '/lights.html'],
+    ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ["Who's who", NAS + ':8114/board/whoami.html?venue=' + P], ['Entertainment invoices', DASH + '/entertainment.html'], ['Lighting', DASH + '/lights.html'],
     P === 'br' ? ['QLC+', DASH + '/qlc.html'] : null, P === 'br' ? ['Sound desk', 'http://192.168.0.24'] : null,
     ['Trello board', P === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca']
   ].filter(Boolean);
@@ -43,22 +43,22 @@
   // ── Staff Hub v2: live for everyone since 21 Nov 2026 (the old ?hpv= preview switch is no longer needed) ──
   var PREVIEW = true;
   // staff pages that now live on the Staff Hub light up Staff Hub
-  var MOVED = /\/(lost-property|cocktails|rotas|holidays)\/|\/(ideas|questions|events|lights|qlc|sound|hs)\.html/.test(path);
+  var MOVED = /\/(lost-property|cocktails|rotas|holidays)\/|\/(ideas|questions|events|lights|qlc|sound|hs|who|whoami)\.html/.test(path);
   if (MOVED) cur = 'hub';
   if (cur === 'hub' && !MOVED) {
     try { if (window.matchMedia('(hover:none) and (pointer:coarse)').matches) window.CHAT_WIDE = '(min-width:1400px)'; } catch (e) {}   // iPad: chat is a button; desktop keeps its column
     var FB = 'https://banshee.hauntedpubs.co.uk/';     // fallback copy if the board service can't hand the file out
     var hl = document.createElement('link'); hl.rel = 'stylesheet'; hl.href = 'start-hub2.css?v=16';
     hl.onerror = function () { hl.onerror = null; hl.href = FB + 'start-hub2.css?v=16'; }; document.head.appendChild(hl);
-    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=17';
-    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=17'; document.head.appendChild(y); }; document.head.appendChild(hs);
+    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=20';
+    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=20'; document.head.appendChild(y); }; document.head.appendChild(hs);
   }
   // ── Dashboard layout (main board and sales only) ──
   // live for everyone since 21 Nov 2026
   var DASHPREV = cur === 'dash' && (port === '8101' || port === '8102') && /^\/(index\.html)?$/.test(path);
   var TOOLS = P === 'br'
     ? [['Menu editor', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'], ['Food menu admin', 'https://demo.blackrosetavern.com/wp-admin/admin.php?page=food-menu'], ['Report site', 'https://sites.google.com/thebansheelabyrinth.com/blackrose/report?authuser=0']]
-    : [["What's On boards", 'https://banshee.hauntedpubs.co.uk/whatson/'], ['Menu editor', 'https://menu.hauntedpubs.co.uk/?bansheestaff='], ['Report site', 'https://sites.google.com/thebansheelabyrinth.com/bansheelabyrinth/report?authuser=0']];
+    : [["What's On boards", 'https://banshee.hauntedpubs.co.uk/whatson/'], ['Menu editor', 'https://menu.hauntedpubs.co.uk/?menu_access=active'], ['Report site', 'https://sites.google.com/thebansheelabyrinth.com/bansheelabyrinth/report?authuser=0']];
   var acc = P === 'br' ? '#e9b23f' : '#c6e03c';
   var F = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
   var CSS =
@@ -68,7 +68,7 @@
     '.hptop-in{display:flex!important;align-items:center!important;gap:16px!important;max-width:1400px!important;margin:0 auto!important}' +
     '.hptop-in>a.hplogo{flex:0 0 auto!important;display:block!important;line-height:0!important;padding:0!important;border:0!important;background:none!important}' +
     /* tap the logo: every other staff page as big tiles */
-    '.hptop-in>a.hplogo{position:relative!important}.hptop-in>a.hplogo::after{content:"\\25BE";position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:' + acc + ';color:#111;font:700 12px/20px system-ui,sans-serif;text-align:center}' +
+    '.hptop-in>a.hplogo{position:relative!important}.hptop-in>a.hplogo::after{display:none;content:"\\25BE";position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:' + acc + ';color:#111;font:700 12px/20px system-ui,sans-serif;text-align:center}' +
     /* the row under the main tabs: All pages, plus what is outstanding right now */
     '.hpquick{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important;max-width:1400px!important;margin:10px auto 0!important;padding:0 16px!important;box-sizing:border-box!important;font-family:' + F + '!important}' +
     '.hpquick a,.hpquick button{display:inline-flex!important;align-items:center!important;gap:6px!important;height:40px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.2)!important;background:#15151b!important;color:#fff!important;font:700 15px/1 ' + F + '!important;text-decoration:none!important;cursor:pointer!important;white-space:nowrap!important}' +
@@ -161,7 +161,9 @@
         }).join('') + '</nav>' + (PREVIEW ? '<div class="hpclock" aria-label="Time"><b></b><span></span></div>' : '') + '</div>';
       document.body.insertBefore(top, document.body.firstChild);
       var lg = top.querySelector('a.hplogo');
-      if (lg) lg.addEventListener('click', function (e) { e.preventDefault(); toggleMore(top); });
+      // the logo no longer opens All pages (that's the button below it). On the dashboards it keeps the old trick:
+      // tap it quickly 5 times to switch between % and £ (the dashboard's own hidden logo does the counting)
+      if (lg) lg.addEventListener('click', function (e) { var b = cur === 'dash' && document.querySelector('.brand'); if (b && b.onclick) { e.preventDefault(); b.onclick(); } });
       // pages that pad the body (the dashboards) still get the bar edge to edge
       var bs = getComputedStyle(document.body);
       ['Left', 'Right', 'Top'].forEach(function (s) { var v = parseFloat(bs['padding' + s]) || 0; if (v) top.style.setProperty('margin-' + s.toLowerCase(), (-v) + 'px', 'important'); });
@@ -243,6 +245,7 @@
     if (cur === 'orders' || (cur === 'hub' && !onSite)) wrap.classList.add('hp-norow');
     if (cur === 'refusals' || (cur === 'hub' && onSite)) wrap.classList.add('hp-btnonly');
     if (DASHPREV) dashPreview(wrap);
+    if (DASHPREV || cur === 'hub' || /\/(questions|ideas)\.html$/.test(location.pathname)) hpNew(P);
     if (cur === 'dash' && !DASHPREV && !wrap.querySelector('.hptools')) {
       var t = document.createElement('div'); t.className = 'hptools';
       t.innerHTML = '<span class="hp-lbl">Manager tools</span>' + TOOLS.map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + x[0] + '</a>'; }).join('');
@@ -258,13 +261,46 @@
       tickc(); setInterval(tickc, 15000);
     }
   }
+  // "N new" badges on Questions / Ideas links (Staff Hub sidebar, dashboard tabs): anything posted or replied to since this device last opened it
+  function hpNew(V) {
+    if (window.HPNEW_RUN) return;
+    var api = location.protocol + '//' + location.hostname + ':8111';
+    var fmt = function (d) { var p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+    var key = function (k) { return 'hpnew-' + V + '-' + k; };
+    var seen = function (k) { var s = null; try { s = localStorage.getItem(key(k)); } catch (e) {}
+      if (!s) { s = fmt(new Date(Date.now() - 2 * 864e5)); try { localStorage.setItem(key(k), s); } catch (e) {} } return s; };
+    var mark = function (k) { try { localStorage.setItem(key(k), fmt(new Date())); } catch (e) {} };
+    if (/\/questions\.html$/.test(location.pathname)) mark('q');
+    if (/\/ideas\.html$/.test(location.pathname)) mark('i');
+    var mine = function (x) { return x.pub === V || x.pub === 'both'; };
+    function paint(k, n) {
+      [].forEach.call(document.querySelectorAll('[data-hpnew="' + k + '"]'), function (a) {
+        var b = a.querySelector('.hpnewb'); if (!n) { if (b) b.remove(); return; }
+        if (!b) { b = document.createElement('span'); b.className = 'hpnewb'; a.appendChild(b); } b.textContent = n + ' new'; });
+    }
+    var last = {};
+    function run() {
+      fetch(api + '/qstate?dev=hub', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+        var sv = seen('q'); last.q = (s.q || []).filter(function (q) { return !q.priv && mine(q) && q.u > sv; }).length; paint('q', last.q); }).catch(function () {});
+      fetch(api + '/state?dev=hub', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+        var sv = seen('i'); last.i = (s.ideas || []).filter(function (i) { return mine(i) && i.u > sv; }).length; paint('i', last.i); }).catch(function () {});
+    }
+    window.HPNEW_RUN = function () { paint('q', last.q); paint('i', last.i); };
+    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-hpnew]'); if (!a) return; var k = a.getAttribute('data-hpnew'); mark(k); last[k] = 0; paint(k, 0); }, true);
+    var st = document.createElement('style');
+    st.textContent = '.hpnewb{display:inline-block;margin-left:7px;background:#ff3b5c;color:#fff!important;font-size:11px;font-weight:800;line-height:1.5;border-radius:999px;padding:0 7px;vertical-align:1px;letter-spacing:0;text-transform:none}';
+    document.head.appendChild(st);
+    run(); setInterval(function () { if (!document.hidden) run(); }, 300000);
+  }
   // Dashboard preview: one row (Overview / Sales, manager tools on the right), plain info line, lined up with the top bar, pub colours
   function dashPreview(wrap) {
     if (!wrap.querySelector('.hpdashrow')) {
       document.body.classList.add('dashprev');
       var sales = /[?&]p=sales/.test(location.search);
       var r = document.createElement('div'); r.className = 'hpdashrow';
-      r.innerHTML = '<a href="./"' + (sales ? '' : ' aria-current="page"') + '>Overview</a><a href="./?p=sales"' + (sales ? ' aria-current="page"' : '') + '>Sales</a><a href="entertainment.html">Entertainment</a>' +
+      var DT = [['./', 'Overview', !sales], ['./?p=sales', 'Sales', sales], ['entertainment.html', 'Entertainment'], ['questions.html', 'Questions', 0, 'q'], ['ideas.html', 'Ideas', 0, 'i']]
+        .concat(P === 'bl' ? [['events.html', 'Events']] : []).concat([['lights.html', 'Lighting']]);
+      r.innerHTML = DT.map(function (t) { return '<a href="' + t[0] + '"' + (t[2] ? ' aria-current="page"' : '') + (t[3] ? ' data-hpnew="' + t[3] + '"' : '') + '>' + t[1] + '</a>'; }).join('') +
         '<span class="hp-lbl hp-tools-lbl">Manager tools</span>' + TOOLS.map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + x[0] + '</a>'; }).join('');
       wrap.insertBefore(r, wrap.firstChild);
     }
