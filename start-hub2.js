@@ -21,6 +21,7 @@
     return [
       ['Rotas', "Who's working when", q(site + '/rotas/')],
       ['Staff courses', 'Quick quizzes: +10 points each', q(site + '/courses/')],
+      ['Training', 'How to use the iPad: a walk-through and quiz', V === 'br' ? 'training-br.html' : 'training-bl.html'],
       ['Compliance', 'Fire checks, training, documents and door staff', q(site + '/compliance/')],
       ['Toilets & refusals', 'One tap per toilet, refusals tab too', q(site + '/refusals/')],
       ['Health and safety', 'Policies, chemicals and fire: search them', q(nas + '/hs.html')],
@@ -29,9 +30,10 @@
       ['Cocktails', 'Recipes and what you can make', q(site + '/cocktails/')],
       V === 'bl' ? ['Drinks menu', 'The customer menu, no 2-hour timer', 'https://menu.hauntedpubs.co.uk/?bansheestaff='] : ['Drinks menu', 'The customer menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'],
       V === 'bl' ? ['Calendar', 'Gigs, DJs and bookings', q(nas + '/events.html')] : null,
-      V === 'bl' ? ['Holidays', 'Book or check time off', q(site + '/holidays/')] : null,
+      V === 'bl' ? ['Holidays', 'Days left and ask for time off', q(nas + '/holidays.html')] : null,
       ['Questions', 'Ask instead of messaging the group', q(nas + '/questions.html')],
       ['Ideas', 'Post an idea for the pub', q(nas + '/ideas.html')],
+      ["Who's who", 'Match your till login to your name', 'http://' + location.hostname + ':8114/board/whoami.html?venue=' + V],
       ['Trello board', "Today's on-shift jobs", V === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca'],
       ['Lighting', 'Venue lights', q(nas + '/lights.html')],
       V === 'br' ? ['QLC+', 'Lighting desk', q(nas + '/qlc.html')] : null,
@@ -45,16 +47,37 @@
     var link = function (name) { var a = [].slice.call(main.querySelectorAll('a')).filter(function (x) { return x.textContent.trim() === name; })[0]; return a ? a.getAttribute('href') : ''; };
     var keep = [['Checklists', link('Checklists')], ['Stock', link('Add to the order list')]].filter(function (k) { return k[1]; }).map(function (k) { return [k[0], '', k[1]]; });
     var V0 = (window.BOARD && BOARD.venue) || 'bl';
-    var mgr = [['Manager dashboard', link('Manager dashboard')], ['Menu editor', link('Menu editor')], ['Food menu admin', link('Food menu admin')],
-               V0 === 'bl' ? ['What&#8217;s On boards', 'https://banshee.hauntedpubs.co.uk/whatson/'] : null, ['Report site', link('Report site')], ['Who&#8217;s who and manager&#8217;s pick', 'http://' + location.hostname + ':8114/board/who.html?venue=' + V0]].filter(function (k) { return k && k[1]; });
+    // 3 Dec 2026: menu editor, report site, What's On boards etc. are on the Dashboard's Manager tools row, and Trello, Lighting, invoices in All pages
+    // 3 Dec 2026: the Dashboard is a top tab (opening it here showed a squashed copy inside the Hub)
+    var mgr = [['Manager&#8217;s pick', 'http://' + location.hostname + ':8114/board/who.html?venue=' + V0]].filter(function (k) { return k && k[1]; });
+    // grouped (2 Dec 2026): Checklists, Stock and Toilets & refusals are the big tabs at the top, so they are not repeated here
+    var GROUPS = [['Every shift', ['Rotas', 'Holidays', 'Calendar', 'Questions', 'Ideas', "Who's who"]],
+                  ['Safety &amp; compliance', ['Compliance', 'Health and safety', 'Fridge temperatures', 'Kitchen', 'Lost property']],
+                  ['Learning &amp; drinks', ['Staff courses', 'Cocktails', 'Drinks menu']]];
+    var TOPTABS = ['Toilets & refusals', 'Training'], MGRX = ['Trello board', 'Lighting', 'QLC+', 'Sound desk'], NEWK = { Questions: 'q', Ideas: 'i' };
+    var pl = pagesList().filter(function (x) { return TOPTABS.indexOf(x[0]) < 0; });
+    var used = {}, a1 = function (x) {
+      return '<a href="' + x[2] + '"' + (/trello\.com|192\.168\.0\./.test(x[2]) ? ' target="_blank" rel="noopener"' : '') + (NEWK[x[0]] ? ' data-hpnew="' + NEWK[x[0]] + '"' : '') + '>' + x[0] + '</a>';
+    };
+    var html = GROUPS.map(function (g, gi) {
+      var xs = pl.filter(function (x) { return g[1].indexOf(x[0]) >= 0; });
+      if (gi === 0) xs = xs.concat(pl.filter(function (x) { return MGRX.indexOf(x[0]) < 0 && !GROUPS.some(function (h) { return h[1].indexOf(x[0]) >= 0; }); }));   // anything new lands in Every shift
+      xs.forEach(function (x) { used[x[0]] = 1; });
+      return xs.length || gi === 0 ? '<p class="navh">' + g[0] + '</p><nav class="nav">' + xs.map(a1).join('') + '</nav>' : '';
+    }).join('');
+    var mx = mgr.map(function (k) { return '<a href="' + k[1] + '">' + k[0] + '</a>'; });
+    var mOpen = false; try { mOpen = localStorage.getItem('hub-mgr-open') === '1'; } catch (e) {}
     var block = document.createElement('div'); block.id = 'h2-sidenav';
-    block.innerHTML = '<p class="navh">Staff pages</p><nav class="nav">' + keep.concat(pagesList()).map(function (x) {
-      return '<a href="' + x[2] + '"' + (/trello\.com|192\.168\.0\./.test(x[2]) ? ' target="_blank" rel="noopener"' : '') + '>' + x[0] + '</a>';
-    }).join('') + '</nav>' + (mgr.length ? '<p class="navh">Managers</p><nav class="nav">' + mgr.map(function (k) {
-      return '<a href="' + k[1] + '"' + (/^https?:\/\/(sites\.google|demo\.)/.test(k[1]) ? ' target="_blank" rel="noopener"' : '') + '>' + k[0] + '</a>'; }).join('') + '</nav>' : '');
+    block.innerHTML = html + (mx.length ? '<details class="h2mgr"' + (mOpen ? ' open' : '') + '><summary class="navh">Managers</summary><nav class="nav">' + mx.join('') + '</nav></details>' : '');
+    var dm = block.querySelector('details.h2mgr');
+    if (dm) dm.addEventListener('toggle', function () { try { localStorage.setItem('hub-mgr-open', dm.open ? '1' : '0'); } catch (e) {} });
+    if (!document.getElementById('h2mgr-css')) { var cs = document.createElement('style'); cs.id = 'h2mgr-css';
+      cs.textContent = '#h2-sidenav .navh{margin-top:14px}#h2-sidenav details.h2mgr>summary{cursor:pointer;list-style:none}#h2-sidenav details.h2mgr>summary::-webkit-details-marker{display:none}#h2-sidenav details.h2mgr[open]>summary span{display:inline-block;transform:rotate(90deg)}';
+      document.head.appendChild(cs); }
     main.parentNode.style.display = 'none';
     main.parentNode.parentNode.insertBefore(block, main.parentNode.nextSibling);
     document.body.classList.add('hub2-desk');
+    if (window.HPNEW_RUN) window.HPNEW_RUN();
   }
   function pagesSection() {
     var s = $('sec-pages'); if (s) return s;
@@ -147,10 +170,16 @@
     if (!compl) { if (box) box.remove(); return; }
     var today = new Date(); today.setHours(12, 0, 0, 0);
     var items = [];
-    Object.keys(COMPL_RULES).forEach(function (k) {
-      var last = compl.Checks.filter(function (c) { return c.Type === k; }).map(function (c) { return String(c.Date); }).sort().pop();
-      var due = last ? new Date(last + 'T12:00:00') : null; if (due) due.setDate(due.getDate() + COMPL_RULES[k][1]);
-      if (!due || due < today) items.push([COMPL_RULES[k][0], last ? 'overdue' : 'not done yet']);
+    // the pub's own check list (Compliance page, Overview tab, managers): checks_off switched off, checks_extra added (name | area | days)
+    var cs = {}; (compl.Settings || []).forEach(function (x) { cs[x.Key] = String(x.Value || ''); });
+    var off = (cs.checks_off || '').split('\n').map(function (x) { return x.trim(); });
+    var rules = {}; Object.keys(COMPL_RULES).forEach(function (k) { if (off.indexOf(k) < 0) rules[k] = COMPL_RULES[k]; });
+    (cs.checks_extra || '').split('\n').forEach(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }), d = parseInt(p[2], 10); if (p[0]) rules['custom:' + p[0]] = [p[0], d > 0 ? d : 30]; });
+    Object.keys(rules).forEach(function (k) {
+      var isC = k.indexOf('custom:') === 0;
+      var last = compl.Checks.filter(function (c) { return isC ? (c.Type === 'custom' && String(c.Item).toLowerCase() === k.slice(7).toLowerCase()) : c.Type === k; }).map(function (c) { return String(c.Date); }).sort().pop();
+      var due = last ? new Date(last + 'T12:00:00') : null; if (due) due.setDate(due.getDate() + rules[k][1]);
+      if (!due || due < today) items.push([rules[k][0], last ? 'overdue' : 'not done yet']);
     });
     (compl.Actions || []).forEach(function (a) { if (a.Status !== 'Done' && a.Due && new Date(String(a.Due) + 'T12:00:00') < today) items.push(['Fire risk action: ' + (a.Action || a.Finding), 'overdue']); });
     // toilets: during the check hours, any toilet not checked within the interval (+15 min)

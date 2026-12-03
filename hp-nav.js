@@ -31,7 +31,7 @@
     P === 'br' ? ['Kitchen', DASH + '/kitchen.html'] : ['Fridge temperatures', DASH + '/temps-record.html'],
     ['Health and safety', DASH + '/hs.html'], ['Lost property', site + '/lost-property/'], ['Cocktails', site + '/cocktails/'],
     P === 'br' ? ['Drinks menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'] : ['Drinks menu', 'https://menu.hauntedpubs.co.uk/?bansheestaff='],
-    P === 'bl' ? ['Calendar', DASH + '/events.html'] : null, P === 'bl' ? ['Holidays', site + '/holidays/'] : null,
+    P === 'bl' ? ['Calendar', DASH + '/events.html'] : null, P === 'bl' ? ['Holidays', DASH + '/holidays.html'] : null,
     ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ["Who's who", NAS + ':8114/board/whoami.html?venue=' + P], ['Entertainment invoices', DASH + '/entertainment.html'], ['Lighting', DASH + '/lights.html'],
     P === 'br' ? ['QLC+', DASH + '/qlc.html'] : null, P === 'br' ? ['Sound desk', 'http://192.168.0.24'] : null,
     ['Trello board', P === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca']
@@ -44,15 +44,15 @@
   // ── Staff Hub v2: live for everyone since 21 Nov 2026 (the old ?hpv= preview switch is no longer needed) ──
   var PREVIEW = true;
   // staff pages that now live on the Staff Hub light up Staff Hub
-  var MOVED = /\/(lost-property|cocktails|rotas|holidays)\/|\/(ideas|questions|events|lights|qlc|sound|hs|who|whoami)\.html/.test(path);
+  var MOVED = /\/(lost-property|cocktails|rotas|holidays)\/|\/(ideas|questions|events|lights|qlc|sound|hs|who|whoami|holidays)\.html/.test(path);
   if (MOVED) cur = 'hub';
   if (cur === 'hub' && !MOVED) {
     try { if (window.matchMedia('(hover:none) and (pointer:coarse)').matches) window.CHAT_WIDE = '(min-width:1400px)'; } catch (e) {}   // iPad: chat is a button; desktop keeps its column
     var FB = 'https://banshee.hauntedpubs.co.uk/';     // fallback copy if the board service can't hand the file out
     var hl = document.createElement('link'); hl.rel = 'stylesheet'; hl.href = 'start-hub2.css?v=16';
     hl.onerror = function () { hl.onerror = null; hl.href = FB + 'start-hub2.css?v=16'; }; document.head.appendChild(hl);
-    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=22';
-    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=22'; document.head.appendChild(y); }; document.head.appendChild(hs);
+    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=23';
+    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=23'; document.head.appendChild(y); }; document.head.appendChild(hs);
   }
   // ── Dashboard layout (main board and sales only) ──
   // live for everyone since 21 Nov 2026
@@ -120,6 +120,10 @@
     '.hpclock{flex:0 0 auto!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;line-height:1.1!important;color:#fff!important;font-family:' + F + '!important}' +
     '.hpclock b{font:800 26px/1 ' + F + '!important;color:' + acc + '!important;font-variant-numeric:tabular-nums}.hpclock span{font:600 12px/1.3 ' + F + '!important;color:#b9b9c4!important;white-space:nowrap}' +
     'html body .hpsub.hp-norow{display:none!important}' +
+    '#bl-foot{display:flex!important;justify-content:center;gap:12px;flex-wrap:wrap;margin:40px auto 24px;padding:0 16px}' +
+    '#bl-foot>a,#bl-foot>button{font:600 14px system-ui,sans-serif;padding:9px 16px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#15151b;color:#c9c9d2;cursor:pointer;text-decoration:none}' +
+    '#bl-foot>.hp-out{color:#ff7a93;border-color:#ff7a9366}' +
+    '@media print{#bl-foot{display:none!important}}' +
     'html body .hpsub.hp-btnonly>*>a,html body .hpsub.hp-btnonly>*>span{display:none!important}' +
     'html body .hpsub>.hptools{margin-top:8px!important}' +
     'html body .hpsub>.hptools>.hp-lbl{border:0!important;background:none!important;color:#9a9aa6!important;padding:0 4px 0 0!important;cursor:default!important;font-weight:700!important;text-transform:uppercase!important;font-size:11px!important;letter-spacing:.08em!important}' +
@@ -247,7 +251,8 @@
     if (cur === 'refusals' || (cur === 'hub' && onSite)) wrap.classList.add('hp-btnonly');
     if (DASHPREV) dashPreview(wrap);
     if (DASHPREV || cur === 'hub' || /\/(questions|ideas)\.html$/.test(location.pathname)) hpNew(P);
-    if (cur === 'dash' && !DASHPREV && !wrap.querySelector('.hptools')) {
+    if (false) {   // 3 Dec 2026: Manager tools only on the main Dashboard
+
       var t = document.createElement('div'); t.className = 'hptools';
       t.innerHTML = '<span class="hp-lbl">Manager tools</span>' + TOOLS.map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + x[0] + '</a>'; }).join('');
       wrap.appendChild(t);
@@ -360,6 +365,27 @@
     // only the first leftover button in the row gets pushed right
     var r = [].slice.call(s.querySelectorAll('.hp-right'));
     r.forEach(function (b, i) { if (i) b.classList.remove('hp-right'); });
+    // 3 Dec 2026: one way round. The top tabs and ☰ All pages reach every page, so the second row of links only stays where it
+    // helps: the Dashboard's own tabs, Opening / End of Night / Weekly / Monthly on those checklist pages, and Kitchen's fridge
+    // record. Switch Venue and Log Out go to a small footer at the bottom. Also applies inside the Staff Hub's viewer.
+    if (cur && !DASHPREV) {
+      var CHK = /\/(home|end-of-night|weekly-cleaning|monthly-cleaning)(-new)?(\/|\/index\.html)?$/.test(path);
+      var KEEP = CHK ? /^(opening|end of night|weekly jobs|monthly jobs)$/i : /\/kitchen\.html$/.test(path) ? /^fridge record$/i : null;
+      var shown = 0;
+      [].slice.call(s.children).forEach(function (a) {
+        var t = (a.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (/^(switch venue|log out|logout)$/.test(t)) {
+          var ft = document.getElementById('bl-foot');
+          if (!ft) { ft = document.createElement('div'); ft.id = 'bl-foot'; document.body.appendChild(ft); }
+          a.classList.remove('hp-right', 'nav-btn', 'bl-mini'); a.removeAttribute('style'); if (t !== 'switch venue') a.classList.add('hp-out');
+          ft.appendChild(a); return;
+        }
+        if (KEEP && KEEP.test(t)) { if (a.style.display !== 'none') shown++; return; }
+        if (a.style.display !== 'none') hideEl(a);
+      });
+      var wr = s.parentNode;
+      if (wr && wr.classList && wr.classList.contains('hpsub')) wr.classList.toggle('hp-norow', !shown);
+    }
   }
   function go() {
     if (!build()) return;
