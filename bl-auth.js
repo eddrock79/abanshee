@@ -260,8 +260,8 @@
     init(o){
       opts = o || {};
       // 3 Dec 2026: a link ending ?logout=1 (the Log Out button on the Manager Dashboard) signs this device out
-      try{ if(/[?&]logout=1/.test(location.search)){ localStorage.removeItem(AUTH_KEY);
-        history.replaceState(null,'',location.pathname+location.search.replace(/([?&])logout=1&?/,'$1').replace(/[?&]$/,'')+location.hash); } }catch(e){}
+      try{ if(/[?&]logout=1/.test(location.search)){ localStorage.removeItem(AUTH_KEY);
+        history.replaceState(null,'',location.pathname+location.search.replace(/([?&])logout=1&?/,'$1').replace(/[?&]$/,'')+location.hash); } }catch(e){}
       const auth = getAuth();
       buildOverlay();
       if (auth){
