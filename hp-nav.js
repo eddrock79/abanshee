@@ -25,8 +25,9 @@
     ['dash', '📊', 'Dashboard', NAS + ':' + dashPort + '/']
   ];
   var DASH = NAS + ':' + dashPort;
+  var TRAIN = NAS + ':8114/board/training-' + P + '.html';   // How to use the iPad: walk-through + quiz
   var MORE = [
-    ['Rotas', site + '/rotas/'], ['Staff courses', site + '/courses/'], ['Compliance', site + '/compliance/'],
+    ['Rotas', site + '/rotas/'], ['Training', TRAIN], ['Staff courses', site + '/courses/'], ['Compliance', site + '/compliance/'],
     P === 'br' ? ['Kitchen', DASH + '/kitchen.html'] : ['Fridge temperatures', DASH + '/temps-record.html'],
     ['Health and safety', DASH + '/hs.html'], ['Lost property', site + '/lost-property/'], ['Cocktails', site + '/cocktails/'],
     P === 'br' ? ['Drinks menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'] : ['Drinks menu', 'https://menu.hauntedpubs.co.uk/?bansheestaff='],
@@ -207,7 +208,7 @@
   function quickDraw(row, items) {
     var fire = items.filter(function (x) { return x[0].indexOf('🔥') === 0; });
     if (fire.length > 2) items = items.filter(function (x) { return x[0].indexOf('🔥') !== 0; }).concat([['🔥 ' + fire.length + ' safety checks due', site + '/compliance/?tab=fire']]);
-    row.innerHTML = '<button type="button" class="hpq-all">☰ All pages ▾</button>' + items.slice(0, 5).map(function (x) {
+    row.innerHTML = '<button type="button" class="hpq-all">☰ All pages ▾</button><a class="hpq-train" href="' + TRAIN + '" target="_top">📘 Training</a>' + items.slice(0, 5).map(function (x) {
       return '<a class="hpq-due" href="' + x[1] + '" target="_top">' + x[0] + ' ›</a>'; }).join('') +
       (items.length > 5 ? '<a class="hpq-due" href="' + site + '/compliance/" target="_top">+' + (items.length - 5) + ' more ›</a>' : '') +
       '<a href="' + site + '/courses/" target="_top">🎓 Do a course +10</a>';
