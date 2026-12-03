@@ -30,7 +30,7 @@
       ['Cocktails', 'Recipes and what you can make', q(site + '/cocktails/')],
       V === 'bl' ? ['Drinks menu', 'The customer menu, no 2-hour timer', 'https://menu.hauntedpubs.co.uk/?bansheestaff='] : ['Drinks menu', 'The customer menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'],
       V === 'bl' ? ['Calendar', 'Gigs, DJs and bookings', q(nas + '/events.html')] : null,
-      ['Holidays', 'Days left and ask for time off', q(nas + '/holidays.html')],
+      ['Holidays', V === 'br' ? 'Holiday days left' : 'Days left and ask for time off', q(nas + '/holidays.html')],
       ['Questions', 'Ask instead of messaging the group', q(nas + '/questions.html')],
       ['Ideas', 'Post an idea for the pub', q(nas + '/ideas.html')],
       ["Who's who", 'Match your till login to your name', 'http://' + location.hostname + ':8114/board/whoami.html?venue=' + V],
