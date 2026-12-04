@@ -210,6 +210,7 @@
 <!-- toast -->
 <div class="toast" id="toast"></div>
 
+<script src="../staff-list.js?v=20261204a"></script>
 <script src="../bl-config.js"></script>
 <script src="../bl-auth.js"></script>
 <script>
@@ -237,7 +238,8 @@ async function loadStaffNames() {
     const res = await fetch(STAFF_JSON_URL + '?t=' + Date.now());
     if (!res.ok) throw new Error('staff.json not found');
     const data = await res.json();
-    const names = (data.names || []).map(n => ({Alix: 'Lex'}[n] || n)).filter(n => !/^tester$/i.test(n) && !['maja','john'].includes(String(n).toLowerCase()));   // 4 Dec 2026: Alix is Lex; leavers and the test name left out
+    const L = window.HPStaff ? await HPStaff.load('bl') : null;   // the one staff list (Office > Staff list)
+    const names = L ? L.slice() : (data.names || []).map(n => ({Alix: 'Lex'}[n] || n)).filter(n => !/^tester$/i.test(n) && !['maja','john'].includes(String(n).toLowerCase()));   // 4 Dec 2026: Alix is Lex; leavers and the test name left out
     if (names.length === 0) throw new Error('empty names list');
     sel.innerHTML = '<option value="">— Select your name —</option>' +
       names.map(n => `<option>${n}</option>`).join('');

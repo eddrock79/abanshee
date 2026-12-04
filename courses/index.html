@@ -121,6 +121,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <a class="nav-btn" href="http://eddrock79nas:8101/">Pub Dashboard</a>
 </div>
 <div class="wrap" id="app"></div>
+<script src="../staff-list.js?v=20261204a"></script>
 <script src="../bl-config.js"></script>
 <script src="../bl-auth.js"></script>
 <script>
@@ -284,8 +285,9 @@ try { FLAGS = JSON.parse(localStorage.getItem('hp_courses_flags') || '{}'); } ca
 async function getJSON(u){ try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), {cache: 'no-store'}); return r.ok ? await r.json() : null; } catch (e) { return null; } }
 async function loadNames(){
   const sh = await getJSON('../rotas/shifts.json'), days = (sh && sh.days) || {}, k = days[night()] ? night() : Object.keys(days).filter(x => x.slice(5) === night().slice(5)).pop();
-  ROTA = ((k && days[k]) || []).map(x => x.name).filter(Boolean);
-  const st = await getJSON('../rotas/staff.json'); STAFF = ((st && st.names) || []).map(n => PUB === 'bl' ? ({Alix: 'Lex'}[n] || n) : n).filter(n => !ROTA.includes(n) && !/^tester$/i.test(n) && !(PUB === 'bl' && ['maja','john'].includes(String(n).toLowerCase())));   // Banshee: Alix is Lex; leavers and the test name left out
+  ROTA = ((k && days[k]) || []).filter(x => !window.HPStaff || HPStaff.onNow(x)).map(x => x.name).filter(Boolean);
+  const L = window.HPStaff ? await HPStaff.load(PUB) : null;   // the one staff list (Office > Staff list)
+  const st = L ? {names: L} : await getJSON('../rotas/staff.json'); STAFF = L ? L.filter(n => !ROTA.includes(n)) : ((st && st.names) || []).map(n => PUB === 'bl' ? ({Alix: 'Lex'}[n] || n) : n).filter(n => !ROTA.includes(n) && !/^tester$/i.test(n) && !(PUB === 'bl' && ['maja','john'].includes(String(n).toLowerCase())));   // Banshee: Alix is Lex; leavers and the test name left out
   render();
 }
 const BUILTIN = COURSES.slice(); let CUSTOM = [];

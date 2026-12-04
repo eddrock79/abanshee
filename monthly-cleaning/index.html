@@ -304,6 +304,7 @@ html body{background:radial-gradient(900px 420px at 85% -5%,#5c2e9155 0,transpar
 <script src="../bl-header.js" defer></script>
 <link rel="stylesheet" href="../bl-style.css">
 <link href="https://fonts.googleapis.com/css2?family=Bevan&family=Signika:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="../staff-list.js?v=20261204a"></script>
 </head>
 <body>
 
@@ -716,6 +717,8 @@ function nxExtra(){try{const x=JSON.parse(localStorage.getItem('nx_extra')||'nul
 function nxAddExtra(n){const a=nxExtra();if(n&&!a.some(x=>x.toLowerCase()===n.toLowerCase()))a.push(n);try{localStorage.setItem('nx_extra',JSON.stringify({d:nxNightIso(),n:a}));}catch(e){}}
 /* tonight's rota: this page's copy, or the one the Home page keeps (Monthly has none of its own) */
 function nxRotaNames(){try{if(typeof tonightCrew==='function'){const t=tonightCrew();if(t.length)return t;}const days=JSON.parse(localStorage.getItem('bl_shifts')||'{}'),iso=nxNightIso();const k=days[iso]?iso:Object.keys(days).filter(x=>x.slice(5)===iso.slice(5)).pop();return((k&&days[k])||[]).map(x=>x.name).filter(Boolean);}catch(e){return [];}}
+let HPS_LIST=window.HPStaff?HPStaff.get():null;   // the one staff list for this pub (Office > Staff list); null = not set up, use the old lists
+if(window.HPStaff)HPStaff.load().then(v=>{HPS_LIST=v;try{if(typeof msTyping==='function'&&msTyping())return;if(typeof switchTab==='function')switchTab(currentTab);}catch(e){}});
 // 4 Dec 2026: Dave and Dick aren't on the rota or every sheet, but always do these jobs, so they're always in the name list (David/Richard on old sheets show as Dave/Dick)
 function withAlwaysStaff(a){const br=/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||''),rn=br?{}:{David:'Dave',Richard:'Dick',Alix:'Lex'},o=[],left=br?[]:['maja','john'];a.concat(br?[]:['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!left.includes(String(n).toLowerCase())&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
 function nxCrew(){const set=[];const rota=nxRotaNames();const base=rota.length?rota.concat(nxExtra()):state.staff.filter(s=>s.onShift).map(s=>s.name).concat(nxExtra());base.forEach(n=>{if(n&&!(!/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||'')&&['maja','john'].includes(String(n).toLowerCase()))&&!set.some(x=>x.toLowerCase()===n.toLowerCase()))set.push(n);});   /* Banshee leavers left out */
@@ -842,7 +845,7 @@ function renderMonth(p){
   const doneJobs=jobs.filter(isDone),left=jobs.filter(j=>!isDone(j)),me=nxMe(),crew=nxCrew();
   const onShift=crew.length?crew:state.staff.filter(s=>s.onShift).map(s=>s.name);
   const cur=p===nxCur();
-  const others=withAlwaysStaff(state.staff.map(s=>s.name)).filter(n=>!crew.includes(n));
+  const others=(HPS_LIST?HPS_LIST.slice():withAlwaysStaff(state.staff.map(s=>s.name))).filter(n=>!crew.includes(n));
   const whoHtml=`<section class="nx-who"><p>${me?`Ticking as <b>${escHtml(me)}</b>. Tap the jobs you've finished`:'Who are you? Tap your name first'}</p><div class="nx-chips">
     ${crew.map(n=>`<button type="button" class="nx-chip${n===me?' on':''}" onclick="nxPick(this.dataset.n)" data-n="${escHtml(n)}">${escHtml(n)}</button>`).join('')}
     <select class="nx-other" onchange="nxPick(this.value)"><option value="">＋ ${crew.length?'Someone else':'Pick your name'}…</option>${others.map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('')}</select></div></section>`;

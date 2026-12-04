@@ -20,7 +20,6 @@
     var q = function (u) { return u; };
     return [
       ['Rotas', "Who's working when", q(site + '/rotas/')],
-      ['Staff courses', 'Quick quizzes: +10 points each', q(site + '/courses/')],
       ['Training', 'Alcohol sales, health and safety, courses and the iPad: all in one place', q(site + '/training/')],   // 4 Dec 2026: one Training page
       ['Compliance', 'Fire checks, training, documents and door staff', q(site + '/compliance/')],
       ['Toilets & refusals', 'One tap per toilet, refusals tab too', q(site + '/refusals/')],
@@ -53,7 +52,7 @@
     // grouped (2 Dec 2026): Checklists, Stock and Toilets & refusals are the big tabs at the top, so they are not repeated here
     var GROUPS = [['Every shift', ['Rotas', 'Holidays', 'Calendar', 'Questions', 'Ideas', "Who's who"]],
                   ['Safety &amp; compliance', ['Compliance', 'Health and safety', 'Fridge temperatures', 'Kitchen', 'Lost property']],
-                  ['Learning &amp; drinks', ['Staff courses', 'Cocktails', 'Drinks menu']]];
+                  ['Learning &amp; drinks', ['Cocktails', 'Drinks menu']]]   // Staff courses is inside Training now (4 Dec 2026);
     var TOPTABS = ['Toilets & refusals', 'Training'], MGRX = ['Trello board', 'Lighting', 'QLC+', 'Sound desk'], NEWK = { Questions: 'q', Ideas: 'i' };
     var pl = pagesList().filter(function (x) { return TOPTABS.indexOf(x[0]) < 0; });
     var used = {}, a1 = function (x) {

@@ -52,6 +52,10 @@
   .why{color:var(--muted);margin:8px 0 0}
   .decl{display:flex;gap:12px;align-items:flex-start;font-size:17px;margin:14px 0;cursor:pointer}.decl input{width:26px;height:26px;flex:none;margin-top:2px}
   .msg{margin-top:10px;font-weight:600}.msg.bad{color:var(--red)}.msg.good{color:var(--ok)}
+  .small{font-size:13px;color:var(--muted)}
+  .card.allview{min-height:0}.allt{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--border)}.allt h3{font-size:19px;margin:0 0 4px}.allc{margin:8px 0 10px}.allc h2{font-size:17px;margin:0 0 6px}
+  @media print{body{background:#fff!important;color:#000!important;font-size:12px}body>*:not(.wrap),.topbar,.nav-bar,.vhead,.bar,.vnav,.hint,.noprint,#bl-auth-overlay{display:none!important}
+    .card{border:0!important;background:#fff!important;color:#000!important;padding:0!important}.card .law,.small{color:#444!important}.allt{border-top:1px solid #999;page-break-inside:avoid}.wrap{max-width:none;padding:0}}
 </style>
 </head>
 <body>
@@ -83,6 +87,7 @@
   <div id="status"></div>
   <div class="step">The 16 topics</div>
   <ul class="topics" id="topics"></ul>
+  <div id="mgrtools"></div>
  </div>
 
  <div class="viewer" id="viewer">
@@ -94,6 +99,7 @@
  </div>
 </div>
 
+<script src="../staff-list.js?v=20261204a"></script>
 <script src="../bl-config.js"></script>
 <script src="../bl-auth.js"></script>
 <script src="course.js?v=20261204a"></script>
