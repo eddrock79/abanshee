@@ -462,7 +462,7 @@ const PIN_SHEET_ID=BL_CFG.weeklyJobs;
 const HANDOVER_KEY='bl_handover_notes';
 // Shared notes sheet (handover sync). Same /exec URL the Home page uses.
 const NOTES_SCRIPT_URL=BL_CFG.sharedScript||BL_CFG.notesScript;
-const DEFAULT_STAFF=['Alix','Blue','Connor','Craig','David','Edd','Esje','Eva','Hannah','Jennifer','Maja','Richard','Rory','Ryan','Simon','Theresa'];
+const DEFAULT_STAFF=['Alix','Blue','Connor','Craig','Dave','Dick','Edd','Esje','Eva','Hannah','Jennifer','Maja','Rory','Ryan','Simon','Theresa'];
 const DEFAULT_JOBS=[
   {id:1,day:'Monday',job:'Restock bar fridges',homeDay:'Monday'},{id:2,day:'Monday',job:'Clean glasswasher filters',homeDay:'Monday'},
   {id:3,day:'Monday',job:'Check cellar gas levels',homeDay:'Monday'},{id:4,day:'Monday',job:'Wipe down bar surfaces',homeDay:'Monday'},
@@ -612,6 +612,7 @@ function loadState(){
   try{const s=localStorage.getItem('bl_state');if(s){const st=JSON.parse(s);
     if(!st.jobs||!st.jobs.length){st.jobs=DEFAULT_JOBS.map(j=>({...j,assignedTo:'',done:false,timestamp:'',notes:''}));}
     if(!st.staff||!st.staff.length){st.staff=DEFAULT_STAFF.map(n=>({name:n,onShift:false}));}
+    {const rn={David:'Dave',Richard:'Dick'};st.staff=st.staff.map(x=>rn[x.name]?{...x,name:rn[x.name]}:x).filter((x,i,a)=>a.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase())===i);}   // 4 Dec 2026: David/Richard go by Dave/Dick
     return st;}}catch(e){}
   return{staff:DEFAULT_STAFF.map(n=>({name:n,onShift:false})),jobs:DEFAULT_JOBS.map(j=>({...j,assignedTo:'',done:false,timestamp:'',notes:''}))};
 }
