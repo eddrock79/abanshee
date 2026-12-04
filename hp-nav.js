@@ -25,9 +25,9 @@
     ['dash', '📊', 'Dashboard', NAS + ':' + dashPort + '/']
   ];
   var DASH = NAS + ':' + dashPort;
-  var TRAIN = NAS + ':8114/board/training-' + P + '.html';   // How to use the iPad: walk-through + quiz
+  var TRAIN = site + '/training/';   // 4 Dec 2026: one Training page (alcohol sales, health and safety, staff courses, iPad walk-through)
   var MORE = [
-    ['Rotas', site + '/rotas/'], ['Training', TRAIN], ['Staff courses', site + '/courses/'], ['Compliance', site + '/compliance/'],
+    ['Rotas', site + '/rotas/'], ['Training', TRAIN], ['Compliance', site + '/compliance/'],
     P === 'br' ? ['Kitchen', DASH + '/kitchen.html'] : ['Fridge temperatures', DASH + '/temps-record.html'],
     ['Health and safety', DASH + '/hs.html'], ['Lost property', site + '/lost-property/'], ['Cocktails', site + '/cocktails/'],
     P === 'br' ? ['Drinks menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'] : ['Drinks menu', 'https://menu.hauntedpubs.co.uk/?bansheestaff='],
@@ -51,8 +51,8 @@
     var FB = 'https://banshee.hauntedpubs.co.uk/';     // fallback copy if the board service can't hand the file out
     var hl = document.createElement('link'); hl.rel = 'stylesheet'; hl.href = 'start-hub2.css?v=16';
     hl.onerror = function () { hl.onerror = null; hl.href = FB + 'start-hub2.css?v=16'; }; document.head.appendChild(hl);
-    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=25';
-    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=25'; document.head.appendChild(y); }; document.head.appendChild(hs);
+    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=26';
+    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=26'; document.head.appendChild(y); }; document.head.appendChild(hs);
   }
   // ── Dashboard layout (main board and sales only) ──
   // live for everyone since 21 Nov 2026

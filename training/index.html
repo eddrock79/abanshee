@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training — Banshee Labyrinth</title>
+<link rel="apple-touch-icon" href="../logo.jpg">
+<!-- 4 Dec 2026: one place for staff training. Each person sees their own four steps, in order, from the records already kept
+     in the Compliance sheet (Training tab and saved alcohol course progress), so nothing done before is lost:
+     1 alcohol sales training (this site, alcohol-training/), 2 health and safety reading (Pub Dashboard hs.html, "Read: …"),
+     3 staff courses (courses/, "Course: …"), 4 how to use the iPad (Staff Hub training page, "Course: iPad training"),
+     plus the manager's confirmation. Managers keep the full records on Compliance > Training.
+     Source: builders/compliance/training.html -->
+<style>
+  :root{--bg:#0d0d0f;--surface:#17171a;--surface2:#1f1f24;--border:#2a2a30;--accent:#4fb8a8;--red:#e85d5d;--ok:#7ad38a;--amber:#ffb547;--text:#e8e8ec;--muted:#8a8a96}
+  *{box-sizing:border-box}html,body{margin:0}
+  .nav-bar a,.topbar a{text-decoration:none}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;font-size:17px;line-height:1.45;min-height:100vh}
+  .wrap{max-width:860px;margin:0 auto;padding:18px 16px 80px}
+  h1{font-size:28px;margin:6px 0 4px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .stepl{font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:12px;color:var(--muted);margin:18px 0 8px}
+  .names{display:flex;flex-wrap:wrap;gap:8px}
+  .nm{font:600 16px system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer}
+  .nm.on{background:var(--accent);border-color:var(--accent);color:#0a0a0b}
+  .steps{display:grid;gap:12px;margin-top:6px}
+  .st{display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:start;background:var(--surface);border:2px solid var(--border);border-radius:18px;padding:16px}
+  .st.done{border-color:rgba(122,211,138,.55)}.st.next{border-color:var(--accent)}.st.wait{border-color:rgba(255,181,71,.6)}
+  .num{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 24px system-ui,sans-serif;background:var(--surface2);color:var(--muted)}
+  .st.done .num{background:rgba(122,211,138,.18);color:var(--ok)}.st.next .num{background:var(--accent);color:#0a0a0b}.st.wait .num{background:rgba(255,181,71,.18);color:var(--amber)}
+  .st h2{font-size:20px;margin:2px 0 2px}.st .why{color:var(--muted);font-size:15px;margin:0 0 8px}
+  .state{font-weight:700;margin:4px 0 2px}.state.ok{color:var(--ok)}.state.wait{color:var(--amber)}.state.no{color:var(--text)}
+  .pbar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:8px 0 4px;max-width:360px}.pbar i{display:block;height:100%;background:var(--accent)}
+  .go{display:inline-block;margin-top:10px;font:800 17px system-ui,sans-serif;padding:13px 20px;border-radius:12px;border:0;background:var(--accent);color:#0a0a0b;text-decoration:none;cursor:pointer}
+  .go.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .small{font-size:13px;color:var(--muted)}
+  .box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin:14px 0}
+  .mgr{margin-top:22px}
+</style>
+</head>
+<body>
+<div class="topbar" style="position:relative;">
+  <div class="topbar-logo">Training</div>
+  <img class="topbar-centre-logo" src="../logo.jpg" alt="The Banshee Labyrinth">
+  <div class="topbar-right"></div>
+</div>
+<div class="nav-bar">
+  <a class="nav-btn" id="nav-home" href="../home">Home</a>
+  <a class="nav-btn" href="../end-of-night">End Of Night</a>
+  <a class="nav-btn" href="../weekly-cleaning">Weekly Jobs</a>
+  <a class="nav-btn" href="../monthly-cleaning">Monthly Jobs</a>
+  <button class="nav-btn" type="button" onclick="BLAuth.switchVenue()" style="cursor:pointer">Switch Venue</button>
+  <button class="nav-btn" onclick="BLAuth.logout()" style="cursor:pointer;color:var(--red);border-color:var(--red)">Log Out</button>
+</div>
+
+<div class="wrap">
+  <h1>Training</h1>
+  <p class="sub">Everything you need to do, in order. Tap your name to see where you're up to. What you've already done is kept.</p>
+  <div class="stepl">Who are you?</div>
+  <div class="names" id="names"><span class="sub">Loading names…</span></div>
+  <div id="you"></div>
+  <div class="steps" id="steps"></div>
+  <div class="box mgr"><b>Managers</b><div class="small" style="margin:4px 0 0">Everyone's records, signing off alcohol sales training, confirming training and the printout for the Licensing Standards Officer are on <a href="../compliance/?tab=training" style="color:var(--accent)">Compliance → Training</a>.</div></div>
+</div>
+
+<script src="../bl-config.js"></script>
+<script src="../bl-auth.js"></script>
+<script>
+const COMPLIANCE_URL='https://script.google.com/macros/s/AKfycbzGitKoipTO-LeDPf3-cK9pkxfSlHqD_dTdcOQLMYlRmSmRmf6wNLBjfhIO_rC-wRPX/exec';
+const NAS='http://100.90.189.89';
+const ALC_PART='Alcohol sales training: staff part (read and acknowledged)',ALC_FORMAL='Alcohol sales training (mandatory, 2 hours)',IPAD='Course: iPad training',MC='Manager confirmed: training given';
+function pub(){return /rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||'')?'br':'bl';}
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function night(){const d=new Date();if(d.getHours()<6)d.setDate(d.getDate()-1);return iso(d);}
+function fmt(s){const d=new Date(String(s).slice(0,10)+'T12:00:00');return isNaN(d)?String(s):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+const WHO_IDLE=20*60000;
+function whoGet(){try{const w=JSON.parse(localStorage.getItem('bl_who')||'null');return w&&w.n&&Date.now()-w.t<WHO_IDLE?w.n:'';}catch(e){return '';}}
+function whoSet(n){try{if(n)localStorage.setItem('bl_who',JSON.stringify({n:n,t:Date.now()}));}catch(e){}}
+function fixName(n){n=String(n||'').trim();if(pub()==='bl'){const rn={Alix:'Lex',David:'Dave',Richard:'Dick'};n=rn[n]||n;}return n;}
+let WHO='',NAMES=[],RECS=[],PROGS={},LOADED=false;
+function progKey(n){return 'alc_prog_'+String(n||'').trim().toLowerCase().replace(/[^a-z]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30);}   // the Compliance script only takes setting keys of a-z and _
+
+async function loadNames(){const out=[];const add=n=>{n=fixName(n);if(n&&!/^tester$/i.test(n)&&!out.some(x=>x.toLowerCase()===n.toLowerCase()))out.push(n);};
+  try{const r=await fetch('../rotas/shifts.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const days=(await r.json()).days||{},k=days[night()]?night():Object.keys(days).filter(x=>x.slice(5)===night().slice(5)).pop();((k&&days[k])||[]).forEach(x=>add(x.name));}}catch(e){}
+  try{const r=await fetch('https://docs.google.com/spreadsheets/d/'+BL_CFG.endOfNight+'/gviz/tq?tqx=out:csv&sheet=Staff&t='+Date.now(),{cache:'no-store'});
+    if(r.ok)(await r.text()).split('\n').slice(1).map(l=>l.split(',')[0].replace(/"/g,'').trim()).filter(n=>n&&!/set onshift/i.test(n)).forEach(add);}catch(e){}
+  NAMES=out;WHO=whoGet();if(WHO&&!NAMES.some(x=>x.toLowerCase()===WHO.toLowerCase()))NAMES.unshift(WHO);draw();}
+async function loadRecs(){try{const r=await fetch(COMPLIANCE_URL+'?action=compliance&pub='+pub()+'&t='+Date.now(),{cache:'no-store'});const d=await r.json();RECS=(d&&d.Training)||[];
+    PROGS={};((d&&d.Settings)||[]).forEach(x=>{if(String(x.Key).indexOf('alc_prog_')===0){try{const v=JSON.parse(x.Value||'{}');if(v&&Array.isArray(v.ack))PROGS[String(x.Key)]=v;}catch(e){}}});}catch(e){}
+  LOADED=true;draw();}
+function pick(n){WHO=n;whoSet(n);draw();}
+function other(){let n=(prompt('Your name:')||'').replace(/\s+/g,' ').trim().slice(0,30);if(!n)return;n=n.charAt(0).toUpperCase()+n.slice(1);if(!NAMES.includes(n))NAMES.push(n);pick(n);}
+
+function mine(){const k=WHO.trim().toLowerCase();return RECS.filter(t=>String(t.Staff||'').trim().toLowerCase()===k).sort((a,b)=>String(b.Date).localeCompare(String(a.Date)));}
+function draw(){
+  $('names').innerHTML=NAMES.map(n=>`<button type="button" class="nm${n===WHO?' on':''}" data-n="${esc(n)}" onclick="pick(this.dataset.n)">${esc(n)}</button>`).join('')+`<button type="button" class="nm" onclick="other()">＋ Someone else</button>`;
+  if(!WHO){$('you').innerHTML='';$('steps').innerHTML=stepsHtml(null);return;}
+  if(!LOADED){$('you').innerHTML='<p class="sub" style="margin-top:14px">Loading your training record…</p>';$('steps').innerHTML='';return;}
+  $('steps').innerHTML=stepsHtml(mine());}
+function stepsHtml(r){
+  const yr=iso(new Date(Date.now()-365*864e5)),recent=(r||[]).filter(t=>String(t.Date).slice(0,10)>=yr);
+  const dash=NAS+':'+(pub()==='br'?'8102':'8101'),ipadUrl=NAS+':8114/board/training-'+pub()+'.html';
+  // 1 alcohol
+  const signed=r&&r.find(t=>t.Course===ALC_FORMAL),part=r&&r.find(t=>t.Course===ALC_PART),pr=WHO&&PROGS[progKey(WHO)],n=pr?(pr.ack||[]).length:0;
+  const a={k:signed?'done':part?'wait':'next',title:'Alcohol sales training',why:'Required by law before you sell or serve alcohol. 16 short topics, then a personal licence holder signs it off.',
+    state:!r?'':signed?`<div class="state ok">✓ Signed off on ${fmt(signed.Date)}</div><div class="small">${esc(signed.Trainer||'')}</div>`:part?`<div class="state wait">Part 1 done on ${fmt(part.Date)}</div><div class="small">Next: ask the duty manager (a personal licence holder) to go through it with you and sign it off.</div>`:n?`<div class="state no">${n} of 16 topics done</div><div class="pbar"><i style="width:${Math.round(100*n/16)}%"></i></div>`:'<div class="state no">Not started</div>',
+    btn:`<a class="go${signed||part?' ghost':''}" href="../alcohol-training/">${signed||part?'Read it again':n?'Carry on':'Start'}</a>`};
+  // 2 health and safety reading
+  const allReads=new Set(RECS.filter(t=>/^Read: /.test(t.Course)).map(t=>t.Course)).size,myReads=new Set(recent.filter(t=>/^Read: /.test(t.Course)).map(t=>t.Course)).size;
+  const h={k:!r?'next':myReads&&myReads>=allReads?'done':myReads?'wait':'next',title:'Health and safety reading',why:'Read the pub’s health and safety policies and tap “I’ve read this” on each one.',
+    state:!r?'':myReads?`<div class="state ${myReads>=allReads?'ok':'wait'}">${myReads>=allReads?'✓ ':''}${myReads} read${allReads>myReads?' · more to read':''}</div>`:'<div class="state no">None read yet</div>',
+    btn:`<a class="go${myReads&&myReads>=allReads?' ghost':''}" href="${dash}/hs.html" target="_top">${myReads?'Carry on reading':'Start reading'}</a><div class="small" style="margin-top:6px">Opens the Pub Dashboard. Tap your name there too.</div>`};
+  // 3 staff courses
+  const allC=[...new Set(RECS.filter(t=>/^Course: /.test(t.Course)&&t.Course!==IPAD).map(t=>t.Course))],myC=new Set(recent.filter(t=>/^Course: /.test(t.Course)&&t.Course!==IPAD).map(t=>t.Course)).size,N=Math.max(allC.length,myC);
+  const c={k:!r?'next':N&&myC>=N?'done':myC?'wait':'next',title:'Staff courses',why:'Short courses: a few cards and 8 questions each. Licensing, food hygiene, allergens, health and safety and more. +10 points each.',
+    state:!r?'':myC?`<div class="state ${myC>=N?'ok':'wait'}">${myC>=N?'✓ ':''}${myC} of ${N} passed</div><div class="pbar"><i style="width:${N?Math.round(100*myC/N):0}%"></i></div>`:'<div class="state no">None passed yet</div>',
+    btn:`<a class="go${N&&myC>=N?' ghost':''}" href="../courses/">${myC?'More courses':'Start a course'}</a>`};
+  // 4 iPad
+  const ip=r&&r.find(t=>t.Course===IPAD);
+  const p={k:ip?'done':'next',title:'How to use the iPad',why:'A walk-through of the Staff Hub, checklists and messages, then a short quiz.',
+    state:!r?'':ip?`<div class="state ok">✓ Done on ${fmt(ip.Date)}</div>`:'<div class="state no">Not done yet</div>',
+    btn:`<a class="go${ip?' ghost':''}" href="${ipadUrl}" target="_top">${ip?'Do it again':'Start'}</a><div class="small" style="margin-top:6px">Opens on the Staff Hub.</div>`};
+  const steps=[a,h,c,p];
+  if(r){let first=steps.findIndex(s=>s.k!=='done');steps.forEach((s,i)=>{if(s.k==='next'&&i!==first)s.k='todo';});}
+  let out=steps.map((s,i)=>`<div class="st ${s.k}"><div class="num">${s.k==='done'?'✓':i+1}</div><div><h2>${s.title}</h2><p class="why">${s.why}</p>${s.state}${s.btn}</div></div>`).join('');
+  if(r){const mc=r.find(t=>t.Course===MC),done=steps.filter(s=>s.k==='done').length;
+    $('you').innerHTML=`<div class="box" style="margin-top:16px"><b>${esc(WHO)}: ${done} of 4 done</b><div class="small" style="margin:4px 0 0">${mc?'✓ Training confirmed by '+esc(mc.Trainer||'a manager')+' on '+fmt(mc.Date)+'.':'When you’ve done these, a manager confirms your training on your record.'}</div></div>`;}
+  else $('you').innerHTML='<div class="box" style="margin-top:16px">Tap your name to see where you’re up to.</div>';
+  return out;}
+function boot(){draw();loadNames();loadRecs();}
+(async function(){if(window.BLConfig&&BLConfig.refresh){try{await BLConfig.refresh();}catch(e){}}
+  BLAuth.init({appName:'Training',require:'staff',onReady:boot});})();
+</script>
+<script src="../bl-header.js" defer></script>
+<link rel="stylesheet" href="../bl-style.css">
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alcohol sales training — Banshee Labyrinth</title>
+<link rel="apple-touch-icon" href="../logo.jpg">
+<!-- 4 Dec 2026: the staff part of the alcohol sales training required by the Licensing (Scotland) Act 2005 (schedule 3, paragraph 6)
+     and the Licensing (Training of Staff) (Scotland) Regulations 2007: the 16 matters in the Schedule, one topic at a time,
+     each acknowledged, then check questions and a declaration. Saves to the Training tab of the Compliance sheet as
+     "Alcohol sales training: staff part (read and acknowledged)". A personal licence holder then signs off the full training
+     (at least 2 hours) on Compliance > Training > Staff training record. Source: builders/compliance/alcohol-training.html -->
+<style>
+  :root{--bg:#0d0d0f;--surface:#17171a;--surface2:#1f1f24;--border:#2a2a30;--accent:#4fb8a8;--red:#e85d5d;--ok:#7ad38a;--amber:#ffb547;--text:#e8e8ec;--muted:#8a8a96}
+  *{box-sizing:border-box}html,body{margin:0}
+  .nav-bar a,.topbar a{text-decoration:none}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;font-size:17px;line-height:1.5;min-height:100vh}
+  .wrap{max-width:820px;margin:0 auto;padding:18px 16px 80px}
+  h1{font-size:26px;margin:6px 0 4px;line-height:1.2}
+  .sub{color:var(--muted);margin:0 0 14px}
+  .step{font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:12px;color:var(--muted);margin:18px 0 8px}
+  .names{display:flex;flex-wrap:wrap;gap:8px}
+  .nm{font:600 16px system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer}
+  .nm.on{background:var(--accent);border-color:var(--accent);color:#0a0a0b}
+  .box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin:14px 0}
+  .box.ok{border-color:var(--ok);background:rgba(122,211,138,.08)}.box.warn{border-color:var(--amber);background:rgba(255,181,71,.08)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:620px){.two{grid-template-columns:1fr}}
+  .part b{display:block;font-size:18px}.part small{color:var(--muted)}
+  .big{display:block;width:100%;font:800 19px system-ui,sans-serif;padding:17px;border-radius:14px;border:0;background:var(--accent);color:#0a0a0b;cursor:pointer;margin-top:12px}
+  .btn{font:700 15px system-ui,sans-serif;padding:11px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer}
+  .topics{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+  .topics li{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);cursor:pointer}
+  .topics li .n{color:var(--muted);font-weight:700;min-width:24px}.topics li.done{border-color:rgba(122,211,138,.5)}.topics li.done .n{color:var(--ok)}
+  /* the card viewer */
+  .viewer{display:none}.viewer.on{display:block}.home.off{display:none}
+  .vhead{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+  .vhead .t{font-weight:700;color:var(--accent);font-size:14px;letter-spacing:.06em;text-transform:uppercase;flex:1}
+  .bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:0 0 14px}.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:22px 22px 18px;min-height:340px;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease,opacity .18s ease}
+  .card h2{font-size:23px;margin:0 0 12px;line-height:1.25}
+  .card p{margin:0 0 12px}.card ul{margin:0 0 12px;padding-left:22px}.card li{margin:4px 0}
+  .card .law{font-size:13px;color:var(--muted);border-top:1px solid var(--border);padding-top:10px;margin-top:14px}
+  .card .here{background:rgba(79,184,168,.1);border-left:3px solid var(--accent);padding:10px 12px;border-radius:8px;margin:12px 0}
+  .card table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 12px}.card td,.card th{border-bottom:1px solid var(--border);padding:6px 4px;text-align:left}
+  .vnav{display:flex;gap:10px;margin-top:14px;align-items:stretch}
+  .vnav .back{flex:0 0 auto}.vnav .go{flex:1;font:800 18px system-ui,sans-serif;padding:16px;border-radius:14px;border:0;background:var(--accent);color:#0a0a0b;cursor:pointer}
+  .vnav .go.ack{background:var(--ok)}
+  .hint{text-align:center;color:var(--muted);font-size:13px;margin-top:8px}
+  .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .opt{display:block;width:100%;text-align:left;font:600 17px system-ui,sans-serif;padding:14px 16px;border-radius:12px;border:2px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin:8px 0}
+  .opt.right{border-color:var(--ok);background:rgba(122,211,138,.15)}.opt.wrong{border-color:var(--red);background:rgba(232,93,93,.15)}
+  .why{color:var(--muted);margin:8px 0 0}
+  .decl{display:flex;gap:12px;align-items:flex-start;font-size:17px;margin:14px 0;cursor:pointer}.decl input{width:26px;height:26px;flex:none;margin-top:2px}
+  .msg{margin-top:10px;font-weight:600}.msg.bad{color:var(--red)}.msg.good{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="topbar" style="position:relative;">
+  <div class="topbar-logo">Alcohol sales training</div>
+  <img class="topbar-centre-logo" src="../logo.jpg" alt="The Banshee Labyrinth">
+  <div class="topbar-right"></div>
+</div>
+<div class="nav-bar">
+  <a class="nav-btn" id="nav-home" href="../home">Home</a>
+  <a class="nav-btn" href="../end-of-night">End Of Night</a>
+  <a class="nav-btn" href="../weekly-cleaning">Weekly Jobs</a>
+  <a class="nav-btn" href="../monthly-cleaning">Monthly Jobs</a>
+  <a class="nav-btn" href="../training/">← Training</a>
+  <button class="nav-btn" type="button" onclick="BLAuth.switchVenue()" style="cursor:pointer">Switch Venue</button>
+  <button class="nav-btn" onclick="BLAuth.logout()" style="cursor:pointer;color:var(--red);border-color:var(--red)">Log Out</button>
+</div>
+
+<div class="wrap">
+ <div class="home" id="home">
+  <h1>Alcohol sales training</h1>
+  <p class="sub">Required by law for everyone who sells or serves alcohol here (unless you hold a personal licence). It's in two parts.</p>
+  <div class="two">
+    <div class="box part"><b>1 · You read it</b><small>16 short topics, swipe through and tap “I understand” on each. Then 10 quick questions. About 30 to 40 minutes. You can stop any time: your progress is saved and you carry on from any iPad.</small></div>
+    <div class="box part"><b>2 · A personal licence holder signs it off</b><small>They go through it with you, answer your questions and sign your training record. The whole training must come to at least 2 hours.</small></div>
+  </div>
+  <div class="step">Who are you?</div>
+  <div class="names" id="names"><span class="sub">Loading names…</span></div>
+  <div id="status"></div>
+  <div class="step">The 16 topics</div>
+  <ul class="topics" id="topics"></ul>
+ </div>
+
+ <div class="viewer" id="viewer">
+  <div class="vhead"><span class="t" id="vtitle"></span><button class="btn" type="button" onclick="closeViewer()">Stop</button></div>
+  <div class="bar"><i id="vbar"></i></div>
+  <div class="card" id="card"></div>
+  <div class="vnav" id="vnav"></div>
+  <div class="hint" id="vhint"></div>
+ </div>
+</div>
+
+<script src="../bl-config.js"></script>
+<script src="../bl-auth.js"></script>
+<script src="course.js?v=20261204a"></script>
+<script src="app.js?v=20261204a"></script>
+<script src="../bl-header.js" defer></script>
+<link rel="stylesheet" href="../bl-style.css">
+</body>
+</html>

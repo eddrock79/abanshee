@@ -21,7 +21,7 @@
     return [
       ['Rotas', "Who's working when", q(site + '/rotas/')],
       ['Staff courses', 'Quick quizzes: +10 points each', q(site + '/courses/')],
-      ['Training', 'How to use the iPad: a walk-through and quiz', V === 'br' ? 'training-br.html' : 'training-bl.html'],
+      ['Training', 'Alcohol sales, health and safety, courses and the iPad: all in one place', q(site + '/training/')],   // 4 Dec 2026: one Training page
       ['Compliance', 'Fire checks, training, documents and door staff', q(site + '/compliance/')],
       ['Toilets & refusals', 'One tap per toilet, refusals tab too', q(site + '/refusals/')],
       ['Health and safety', 'Policies, chemicals and fire: search them', q(nas + '/hs.html')],
