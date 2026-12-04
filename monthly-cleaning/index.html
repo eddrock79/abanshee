@@ -1058,9 +1058,10 @@ function parseJobsCSV(csv){const lines=csv.split('\n').slice(1).filter(l=>l.trim
 
 // ── SHEET WRITE ──
 function queueSheetSync(){if(syncTimer)clearTimeout(syncTimer);syncTimer=setTimeout(pushToSheet,1500);}
-setTimeout(function(){if(typeof scriptUrl!=='undefined'&&scriptUrl)return;const app=document.getElementById('app');if(!app||document.getElementById('br-mj-note'))return;
+const mjT=setInterval(function(){const app=document.getElementById('app');if(!app||getComputedStyle(app).display==='none')return;clearInterval(mjT);   /* decide once the page is open (after the PIN) */
+  if(typeof scriptUrl!=='undefined'&&scriptUrl)return;if(document.getElementById('br-mj-note'))return;
   const d=document.createElement('div');d.id='br-mj-note';d.className='nx-trial';d.style.cssText='background:#f2b55226;border:1px solid #f2b55288;color:#f2b552;padding:10px 16px;font:600 14px system-ui,sans-serif;text-align:center';
-  d.textContent='Monthly jobs aren’t saving to a sheet yet: ticks stay on this iPad until the monthly sheet is set up. Tell a manager.';app.insertBefore(d,app.firstChild);},2500);
+  d.textContent='Monthly jobs aren’t saving to a sheet yet: ticks stay on this iPad until the monthly sheet is set up. Tell a manager.';app.insertBefore(d,app.firstChild);},1500);
 
 /* ── ROLL-OUT WAVES + WHO'S USING THIS IPAD (added 26 Nov 2026) ──
    Changes switch on in waves so staff get a few at a time: wave 2 from Mon 30 Nov, wave 3 from Mon 7 Dec (6am).
