@@ -106,6 +106,10 @@
       <div style="overflow-x:auto"><table class="mx" id="tr-matrix"></table></div>
       <p class="note">The <b>alcohol sales training</b> is required by law for everyone who sells alcohol: 2 hours, on the set topics, signed off by a personal licence holder, with the record kept here for the Licensing Standards Officer.</p>
     </div>
+    <div class="card"><h2>Online staff courses <small>passed on the Staff courses page in the last 12 months</small></h2>
+      <div style="overflow-x:auto"><table class="mx" id="tr-online"></table></div>
+      <p class="note">These are the short online courses (cards and 8 questions) and the policies read in the Health and safety library. They don't replace the formal training above.</p>
+    </div>
     <div class="card"><h2>Add a training record</h2>
       <div class="locked">Managers add training records. Log in as a manager to add one.</div>
       <div class="mgr-only">
@@ -491,9 +495,23 @@ function drawTraining(){
     STAFF.map(s=>'<tr><td><b>'+esc(s)+'</b></td>'+cs.map(c=>{const r=trainingFor(s,c),st=trState(r);return `<td>${r?`<span class="pill ${st}">${fmt(String(r.Date))}</span>${r.Expires?`<small style="display:block;color:var(--muted)">to ${fmt(String(r.Expires))}</small>`:''}`:(c.need?'<span class="pill over">Missing</span>':'<span class="pill na">–</span>')}</td>`}).join('')+'</tr>').join('');
   const sel=$('tr-staff');if(!sel.options.length||sel.dataset.n!=STAFF.length){sel.innerHTML=STAFF.map(s=>`<option>${esc(s)}</option>`).join('');sel.dataset.n=STAFF.length;}
   const cs2=$('tr-course');if(!cs2.options.length){cs2.innerHTML=COURSES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('tr-date').value=today();trCourse();}
+  drawOnline();
   const recs=D.Training.slice().sort((a,b)=>String(b.Date).localeCompare(String(a.Date)));
   $('tr-list').innerHTML=recs.length?recs.map(r=>`<div class="row"><div class="grow"><b>${esc(r.Staff)}</b>: ${esc(r.Course)}<small>${fmt(String(r.Date))}${r.Expires?' · expires '+fmt(String(r.Expires)):''}${r.Trainer?' · trainer '+esc(r.Trainer):''}${r.Topics?' · topics: '+esc(r.Topics):''}${r.Notes?' · '+esc(r.Notes):''}</small></div><span class="pill ${trState(r)}">${trState(r)==='ok'?'In date':trState(r)==='soon'?'Due soon':'Expired'}</span><button class="btn sm bad mgr-inline" type="button" onclick="trRemove('${esc(r.ID)}')">Remove</button></div>`).join(''):'<p class="note">No training recorded yet.</p>';
 }
+// 4 Dec 2026: online staff courses ("Course: …" records) and policies read ("Read: …") in their own grid, so passes show up on this tab
+function drawOnline(){const el=$('tr-online');if(!el)return;
+  const yr=new Date(Date.now()-365*864e5).toISOString().slice(0,10),recent=D.Training.filter(t=>String(t.Date).slice(0,10)>=yr);
+  const on=recent.filter(t=>/^Course: /.test(t.Course)),rd=recent.filter(t=>/^Read: /.test(t.Course));
+  const cs=[...new Set(on.map(t=>t.Course))].sort((a,b)=>a.localeCompare(b));
+  const key=n=>String(n||'').trim().toLowerCase(),people=[];
+  STAFF.concat(on.map(t=>t.Staff),rd.map(t=>t.Staff)).forEach(n=>{n=String(n||'').trim();if(n&&!people.some(p=>key(p)===key(n)))people.push(n);});
+  if(!cs.length&&!rd.length){el.innerHTML='<tr><td class="note">No online courses passed yet.</td></tr>';return;}
+  const best=(p,c)=>on.filter(t=>key(t.Staff)===key(p)&&t.Course===c).sort((a,b)=>String(b.Date).localeCompare(String(a.Date)))[0];
+  el.innerHTML='<tr><th>Staff</th>'+cs.map(c=>`<th>${esc(c.replace(/^Course: /,''))}</th>`).join('')+'<th>Done</th><th>Policies read</th></tr>'+
+    people.map(p=>{let n=0;const cells=cs.map(c=>{const r=best(p,c);if(r)n++;return `<td>${r?`<span class="pill ok" title="${esc(r.Notes||'')}">✓ ${fmt(String(r.Date).slice(0,10))}</span>`:'<span class="pill na">–</span>'}</td>`;}).join('');
+      const reads=new Set(rd.filter(t=>key(t.Staff)===key(p)).map(t=>t.Course)).size;
+      return `<tr><td><b>${esc(p)}</b></td>${cells}<td><b style="color:${n===cs.length?'var(--ok)':n?'var(--text)':'var(--muted)'}">${n}/${cs.length}</b></td><td>${reads||'–'}</td></tr>`;}).join('');}
 function trCourse(){const c=COURSES.find(x=>x.id===$('tr-course').value);$('tr-exp').value=c.refresh?addDays($('tr-date').value||today(),c.refresh):'';
   $('tr-topics-wrap').style.display=c.topics?'':'none';$('tr-topics').innerHTML=(c.topics||[]).map((t,i)=>`<button type="button" class="chip on" data-t="${esc(t)}" onclick="this.classList.toggle('on')">${esc(t)}</button>`).join('');}
 /* ── speed + save queue (26 Nov 2026): the Apps Script takes 2-4s, so the page opens with what this iPad last saw,
