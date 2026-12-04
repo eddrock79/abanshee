@@ -475,7 +475,7 @@ const PIN_SHEET_ID=BL_CFG.weeklyJobs;
 const HANDOVER_KEY='bl_handover_notes';
 // Shared notes sheet (handover sync). Same /exec URL the Home page uses.
 const NOTES_SCRIPT_URL=BL_CFG.sharedScript||BL_CFG.notesScript;
-const DEFAULT_STAFF=['Alix','Blue','Connor','Craig','David','Edd','Esje','Eva','Hannah','Jennifer','Maja','Richard','Rory','Ryan','Simon','Theresa'];
+const DEFAULT_STAFF=['Lex','Blue','Connor','Craig','David','Edd','Esje','Eva','Hannah','Jennifer','Maja','Richard','Rory','Ryan','Simon','Theresa'];
 const DEFAULT_JOBS=[
   {id:1,day:'Monday',job:'Lost property all logged',homeDay:'Monday'},
   {id:2,day:'Monday',job:'Check Toilets, soap, and paper',homeDay:'Monday'},
@@ -1080,7 +1080,7 @@ function renderDay(day){
   if(tonight){const prev=DAYS[(DAYS.indexOf(day)+6)%7],pj=state.jobs.filter(j=>j.day===prev&&nxLive(j)),pd=pj.filter(nxIsDone).length;
     if(pd>0&&pd<pj.length)lastHtml=`<div class="nx-last">Left from last night (<b>${pd} of ${pj.length}</b> done): ${pj.filter(j=>!nxIsDone(j)).slice(0,4).map(j=>escHtml(nxLabel(j))+(nxReason(j)?` <i>(${escHtml(nxReason(j))})</i>`:'')).join('; ')}${pj.length-pd>4?'…':''}</div>`;}
   // who's ticking
-  const others=state.staff.map(s=>s.name).filter(n=>!crew.includes(n));
+  const others=(function(a){const br=/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||''),rn=br?{}:{Alix:'Lex'},o=[];a.forEach(n=>{n=rn[n]||n;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;})(state.staff.map(s=>s.name)).filter(n=>!crew.includes(n));   // 4 Dec 2026: Alix goes by Lex
   const whoHtml=`<section class="nx-who"><p>${me?`Ticking as <b>${escHtml(me)}</b>. Tap the jobs you've finished`:'Who are you? Tap your name first'}</p><div class="nx-chips">
     ${crew.map(n=>`<button type="button" class="nx-chip${n===me?' on':''}" onclick="nxPick(this.dataset.n)" data-n="${escHtml(n)}">${escHtml(n)}</button>`).join('')}
     <select class="nx-other" onchange="nxPick(this.value)"><option value="">＋ Someone else…</option>${others.map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('')}</select></div></section>`;
