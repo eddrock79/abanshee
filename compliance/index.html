@@ -102,6 +102,13 @@
 
   <!-- TRAINING -->
   <section class="cp-panel" id="p-training">
+    <div class="card" id="rec-card"><h2>Staff training record <small>to show the Licensing Standards Officer or Environmental Health</small></h2>
+      <p class="note" style="margin-top:0">For each person: the health and safety policies they have read and acknowledged, the courses they have passed, their formal training, and the manager who confirmed the training was given. Tap a name for the full record.</p>
+      <div style="overflow-x:auto"><table class="mx" id="rec-sum"></table></div>
+      <div id="rec-one"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="button" onclick="recPrint()">🖨 Print for the inspector</button></div>
+      <p class="note">Print gives everyone's record, or just the person you have open.</p>
+    </div>
     <div class="card"><h2>Who has what <small>green = in date, amber = due within 30 days, red = missing or out of date</small></h2>
       <div style="overflow-x:auto"><table class="mx" id="tr-matrix"></table></div>
       <p class="note">The <b>alcohol sales training</b> is required by law for everyone who sells alcohol: 2 hours, on the set topics, signed off by a personal licence holder, with the record kept here for the Licensing Standards Officer.</p>
@@ -495,7 +502,7 @@ function drawTraining(){
     STAFF.map(s=>'<tr><td><b>'+esc(s)+'</b></td>'+cs.map(c=>{const r=trainingFor(s,c),st=trState(r);return `<td>${r?`<span class="pill ${st}">${fmt(String(r.Date))}</span>${r.Expires?`<small style="display:block;color:var(--muted)">to ${fmt(String(r.Expires))}</small>`:''}`:(c.need?'<span class="pill over">Missing</span>':'<span class="pill na">–</span>')}</td>`}).join('')+'</tr>').join('');
   const sel=$('tr-staff');if(!sel.options.length||sel.dataset.n!=STAFF.length){sel.innerHTML=STAFF.map(s=>`<option>${esc(s)}</option>`).join('');sel.dataset.n=STAFF.length;}
   const cs2=$('tr-course');if(!cs2.options.length){cs2.innerHTML=COURSES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('tr-date').value=today();trCourse();}
-  drawOnline();
+  drawOnline();drawRec();
   const recs=D.Training.slice().sort((a,b)=>String(b.Date).localeCompare(String(a.Date)));
   $('tr-list').innerHTML=recs.length?recs.map(r=>`<div class="row"><div class="grow"><b>${esc(r.Staff)}</b>: ${esc(r.Course)}<small>${fmt(String(r.Date))}${r.Expires?' · expires '+fmt(String(r.Expires)):''}${r.Trainer?' · trainer '+esc(r.Trainer):''}${r.Topics?' · topics: '+esc(r.Topics):''}${r.Notes?' · '+esc(r.Notes):''}</small></div><span class="pill ${trState(r)}">${trState(r)==='ok'?'In date':trState(r)==='soon'?'Due soon':'Expired'}</span><button class="btn sm bad mgr-inline" type="button" onclick="trRemove('${esc(r.ID)}')">Remove</button></div>`).join(''):'<p class="note">No training recorded yet.</p>';
 }
@@ -512,6 +519,56 @@ function drawOnline(){const el=$('tr-online');if(!el)return;
     people.map(p=>{let n=0;const cells=cs.map(c=>{const r=best(p,c);if(r)n++;return `<td>${r?`<span class="pill ok" title="${esc(r.Notes||'')}">✓ ${fmt(String(r.Date).slice(0,10))}</span>`:'<span class="pill na">–</span>'}</td>`;}).join('');
       const reads=new Set(rd.filter(t=>key(t.Staff)===key(p)).map(t=>t.Course)).size;
       return `<tr><td><b>${esc(p)}</b></td>${cells}<td><b style="color:${n===cs.length?'var(--ok)':n?'var(--text)':'var(--muted)'}">${n}/${cs.length}</b></td><td>${reads||'–'}</td></tr>`;}).join('');}
+// ── 4 Dec 2026: staff training record, for the duty manager to show the Licensing Standards Officer / Environmental Health:
+//    per person, the health and safety policies read and acknowledged ("Read: …"), courses passed ("Course: …"), formal training,
+//    and the manager who confirmed the training was given (saved as a training row "Manager confirmed: training given") ──
+let REC='';
+const RD_RE=/^Read: /,CO_RE=/^Course: /,MC='Manager confirmed: training given';
+const recKey=n=>String(n||'').trim().toLowerCase();
+const recDate=t=>String(t.Date||'').slice(0,10);
+function recRows(p){return D.Training.filter(t=>recKey(t.Staff)===recKey(p)).sort((a,b)=>recDate(b).localeCompare(recDate(a)));}
+function recPeople(){const out=[];STAFF.concat(D.Training.map(t=>t.Staff)).forEach(n=>{n=String(n||'').trim();if(n&&!out.some(x=>recKey(x)===recKey(n)))out.push(n);});return out;}
+function recUniq(rows){const s=new Set();return rows.filter(t=>!s.has(t.Course)&&s.add(t.Course));}   // newest of each (rows are newest first)
+function recCourseCount(){const yr=addDays(today(),-365);return new Set(D.Training.filter(t=>CO_RE.test(t.Course)&&recDate(t)>=yr).map(t=>t.Course)).size;}
+function recSum(p){const r=recRows(p),yr=addDays(today(),-365),recent=r.filter(t=>recDate(t)>=yr);
+  const need=COURSES.filter(c=>c.need);
+  return {reads:recUniq(recent.filter(t=>RD_RE.test(t.Course))).length,courses:recUniq(recent.filter(t=>CO_RE.test(t.Course))).length,
+    formal:need.filter(c=>trState(trainingFor(p,c))!=='over').length,needN:need.length,conf:r.find(t=>t.Course===MC)};}
+function drawRec(){const el=$('rec-sum');if(!el)return;const N=recCourseCount();
+  el.innerHTML='<tr><th>Staff</th><th>H&amp;S policies read</th><th>Courses passed</th><th>Formal training</th><th>Manager confirmed</th></tr>'+
+    recPeople().map(p=>{const s=recSum(p);return `<tr data-p="${esc(p)}" onclick="recOpen(this.dataset.p)" style="cursor:pointer${REC===p?';background:var(--surface2)':''}">`+
+      `<td><b>${esc(p)}</b><small style="display:block;color:var(--accent)">${REC===p?'Close ▴':'View record ›'}</small></td>`+
+      `<td>${s.reads?'<b>'+s.reads+'</b>':'<span class="pill na">none</span>'}</td>`+
+      `<td>${N?`<b style="color:${s.courses===N?'var(--ok)':s.courses?'var(--text)':'var(--muted)'}">${s.courses}/${N}</b>`:'–'}</td>`+
+      `<td><span class="pill ${s.formal===s.needN?'ok':'over'}">${s.formal}/${s.needN}</span></td>`+
+      `<td>${s.conf?`<span class="pill ok">✓ ${fmt(recDate(s.conf))}</span><small style="display:block;color:var(--muted)">by ${esc(s.conf.Trainer||s.conf['Logged by']||'')}</small>`:'<span class="pill over">Not yet</span>'}</td></tr>`;}).join('');
+  $('rec-one').innerHTML=REC?recPerson(REC,false):'';}
+function recOpen(p){REC=REC===p?'':p;drawRec();const o=$('rec-one');if(REC&&o)o.scrollIntoView({behavior:'smooth',block:'start'});}
+function recPerson(p,print){const r=recRows(p),s=recSum(p);
+  const tbl=(head,rows)=>rows.length?'<div style="overflow-x:auto"><table class="mx"><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.join('')+'</table></div>':'<p class="note">None recorded.</p>';
+  const conf=r.filter(t=>t.Course===MC),reads=recUniq(r.filter(t=>RD_RE.test(t.Course))),cos=recUniq(r.filter(t=>CO_RE.test(t.Course)).sort((x,y)=>recDate(y).localeCompare(recDate(x))||(parseInt(String(y.Notes).replace(/^Score /,''))||0)-(parseInt(String(x.Notes).replace(/^Score /,''))||0))),
+    formal=r.filter(t=>!RD_RE.test(t.Course)&&!CO_RE.test(t.Course)&&t.Course!==MC);
+  let h=`<div${print?' class="pb"':' style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px"'}>`+
+    `<h3 style="margin:0 0 2px;font-size:20px">${esc(p)}</h3><p class="note" style="margin:0 0 10px">${s.reads} health and safety policies read · ${s.courses} courses passed · formal training ${s.formal}/${s.needN} · ${s.conf?'confirmed by '+esc(s.conf.Trainer||'')+' on '+fmt(recDate(s.conf)):'not yet confirmed by a manager'}</p>`;
+  h+='<h4 style="margin:12px 0 4px">Manager confirmation</h4>'+tbl(['Date','Confirmed by','What had been done','Note'],conf.map(t=>`<tr><td>${fmt(recDate(t))}</td><td><b>${esc(t.Trainer||t['Logged by']||'')}</b></td><td>${esc(t.Topics||'')}</td><td>${esc(t.Notes||'')}</td></tr>`));
+  if(!print)h+=`<div class="mgr-only" style="margin:10px 0 6px"><label class="f">Note (optional)<input id="rec-note" maxlength="200" placeholder="e.g. walked through fire exits, cellar and first aid kit on shift"></label>`+
+    `<button class="btn go" type="button" data-p="${esc(p)}" onclick="recConfirm(this.dataset.p)">✓ Confirm training given</button></div>`+
+    `<div class="locked">A manager confirms the training was given here when logged in as a manager.</div>`;
+  h+=`<h4 style="margin:16px 0 4px">Health and safety policies read and acknowledged (${reads.length})</h4>`+tbl(['Policy','Read on'],reads.map(t=>`<tr><td>${esc(t.Course.replace(RD_RE,''))}</td><td>${fmt(recDate(t))}</td></tr>`));
+  h+=`<h4 style="margin:16px 0 4px">Courses passed (${cos.length})</h4>`+tbl(['Course','Passed on','Score','Valid to'],cos.map(t=>`<tr><td>${esc(t.Course.replace(CO_RE,''))}</td><td>${fmt(recDate(t))}</td><td>${esc(String(t.Notes||'').replace(/^Score /,''))}</td><td>${t.Expires?fmt(String(t.Expires).slice(0,10)):''}</td></tr>`));
+  h+=`<h4 style="margin:16px 0 4px">Formal training</h4>`+tbl(['Training','Date','Trainer','Valid to'],formal.map(t=>`<tr><td>${esc(t.Course)}</td><td>${fmt(recDate(t))}</td><td>${esc(t.Trainer||'')}</td><td>${t.Expires?fmt(String(t.Expires).slice(0,10)):''}</td></tr>`));
+  return h+'</div>';}
+async function recConfirm(p){if(!MGR){msg('Log in as a manager to confirm training.',false);return}
+  const by=(prompt('Your name (the manager confirming the training was given to '+p+'):',WHO||'')||'').trim();if(!by)return;
+  const s=recSum(p),date=today(),topics=s.courses+' courses passed, '+s.reads+' health and safety policies read, formal training '+s.formal+'/'+s.needN,note=(($('rec-note')||{}).value||'').trim();
+  try{const d=await post({action:'training',staff:p,course:MC,date,expires:addDays(date,365),trainer:by,topics,notes:note,by});
+    D.Training.push({ID:d.id,Staff:p,Course:MC,Date:date,Expires:addDays(date,365),Trainer:by,Topics:topics,Notes:note,'Logged by':by});
+    msg('Saved: '+by+' confirmed training for '+p+'.',true);drawAll();}catch(e){msg('Couldn’t save ('+e.message+').',false);}}
+function recPrint(){const name=(BL_CFG&&BL_CFG.venueName)||'',ppl=recPeople().filter(p=>REC?p===REC:recRows(p).length);
+  let h=`<h1>${esc(name)}: staff training record</h1><p>Printed ${fmt(today())}. Health and safety policies read and acknowledged, courses passed, formal training, and manager confirmation that training was given.</p>`;
+  if(!REC)h+='<table><tr><th>Staff</th><th>H&amp;S policies read</th><th>Courses passed</th><th>Formal training</th><th>Manager confirmed</th></tr>'+ppl.map(p=>{const s=recSum(p);return `<tr><td>${esc(p)}</td><td>${s.reads}</td><td>${s.courses}</td><td>${s.formal}/${s.needN}</td><td>${s.conf?fmt(recDate(s.conf))+' by '+esc(s.conf.Trainer||''):'Not yet'}</td></tr>`;}).join('')+'</table>';
+  h+=ppl.map(p=>recPerson(p,true)).join('');
+  $('cp-print').innerHTML=h;window.print();}
 function trCourse(){const c=COURSES.find(x=>x.id===$('tr-course').value);$('tr-exp').value=c.refresh?addDays($('tr-date').value||today(),c.refresh):'';
   $('tr-topics-wrap').style.display=c.topics?'':'none';$('tr-topics').innerHTML=(c.topics||[]).map((t,i)=>`<button type="button" class="chip on" data-t="${esc(t)}" onclick="this.classList.toggle('on')">${esc(t)}</button>`).join('');}
 /* ── speed + save queue (26 Nov 2026): the Apps Script takes 2-4s, so the page opens with what this iPad last saw,
