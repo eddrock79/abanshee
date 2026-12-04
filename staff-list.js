@@ -11,14 +11,23 @@
   function key(p) { return 'hp_staff_' + p; }
   function clean(v) { return Array.isArray(v) ? v.map(function (n) { return String(n || '').trim(); }).filter(Boolean) : null; }
   function get(p) { p = pubOf(p); try { var v = clean(JSON.parse(localStorage.getItem(key(p)) || 'null')); return v && v.length ? v : null; } catch (e) { return null; } }
-  var inflight = {};
+  var inflight = {}, setts = {};
+  /* this pub's Settings rows: the quick "settings" read (4 Dec 2026), or the whole compliance read if the script hasn't been updated yet */
+  function settings(p) {
+    p = pubOf(p);
+    if (setts[p]) return setts[p];
+    var get = function (a) { return fetch(URL + '?action=' + a + '&pub=' + p + '&t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }); };
+    setts[p] = get('settings').then(function (d) { return d && Array.isArray(d.Settings) ? d : get('compliance'); })
+      .then(function (d) { return (d && d.Settings) || []; });
+    setts[p].catch(function () { delete setts[p]; });
+    return setts[p];
+  }
   function load(p) {
     p = pubOf(p);
     if (inflight[p]) return inflight[p];
-    inflight[p] = fetch(URL + '?action=compliance&pub=' + p + '&t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        var s = ((d && d.Settings) || []).filter(function (x) { return x.Key === 'staff_list'; })[0], v = null;
+    inflight[p] = settings(p)
+      .then(function (rows) {
+        var s = (rows || []).filter(function (x) { return x.Key === 'staff_list'; })[0], v = null;
         try { v = s ? clean(JSON.parse(s.Value || '[]')) : null; } catch (e) { v = null; }
         if (v && v.length) { try { localStorage.setItem(key(p), JSON.stringify(v)); } catch (e) {} return v; }
         try { localStorage.removeItem(key(p)); } catch (e) {}
@@ -39,5 +48,5 @@
     if (h < 6) st.setDate(st.getDate() + 1);              // a start after midnight belongs to the same night
     return now.getTime() >= st.getTime() - 3600000;       // show from an hour before they start
   }
-  window.HPStaff = { get: get, load: load, onNow: onNow };
+  window.HPStaff = { get: get, load: load, onNow: onNow, settings: settings };
 })();

@@ -81,8 +81,8 @@ const same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase(
 let MGR=false,LIST=[],MAP={},SEEN=[],ROTA_NAMES=new Set(),SAVED=false,DIRTY=false;
 
 async function load(){DIRTY=false;$('savebar').classList.remove('on');$('people').innerHTML='<span class="sub">Loading…</span>';
-  let d={};try{d=await (await fetch(COMPLIANCE_URL+'?action=compliance&pub='+pub()+'&t='+Date.now(),{cache:'no-store'})).json();}catch(e){}
-  const S={};((d&&d.Settings)||[]).forEach(x=>S[x.Key]=String(x.Value||''));
+  let rows=[];try{rows=window.HPStaff&&HPStaff.settings?await HPStaff.settings(pub()):((await (await fetch(COMPLIANCE_URL+'?action=compliance&pub='+pub()+'&t='+Date.now(),{cache:'no-store'})).json()).Settings||[]);}catch(e){}
+  const S={};(rows||[]).forEach(x=>S[x.Key]=String(x.Value||''));
   try{LIST=JSON.parse(S.staff_list||'[]');}catch(e){LIST=[];}SAVED=Array.isArray(LIST)&&LIST.length>0;if(!SAVED)LIST=[];
   try{MAP=JSON.parse(S.till_map||'{}')||{};}catch(e){MAP={};}
   try{SEEN=JSON.parse(S.till_seen||'[]')||[];}catch(e){SEEN=[];}

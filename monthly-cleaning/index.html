@@ -378,12 +378,7 @@ html body{background:radial-gradient(900px 420px at 85% -5%,#5c2e9155 0,transpar
       <button class="btn btn-ghost" onclick="clearAllShifts()">Clear All</button>
     </div>
     <div class="staff-mgmt" id="staff-mgmt" style="display:none">
-      <div class="staff-mgmt-title">Manage Staff List</div>
-      <div class="staff-mgmt-row">
-        <input class="staff-mgmt-input" id="new-staff-input" placeholder="New staff member name…"/>
-        <button class="btn btn-green" onclick="addStaffMember()">+ Add</button>
-      </div>
-      <div class="staff-remove-list" id="staff-remove-list"></div>
+      <div class="staff-mgmt-title">Staff list</div><p style="margin:6px 0 10px;color:var(--muted,#8a8a96);font-size:14px">Names come from the pub’s <b>Who’s who</b> page, so they’re the same on every page. Add, remove or rename people there.</p><a class="btn btn-green" href="../staff/" style="text-decoration:none;display:inline-block">Open Who’s who</a><div id="staff-remove-list" style="display:none"></div>
     </div>
   </div>
 
@@ -1063,6 +1058,10 @@ function parseJobsCSV(csv){const lines=csv.split('\n').slice(1).filter(l=>l.trim
 
 // ── SHEET WRITE ──
 function queueSheetSync(){if(syncTimer)clearTimeout(syncTimer);syncTimer=setTimeout(pushToSheet,1500);}
+setTimeout(function(){if(typeof scriptUrl!=='undefined'&&scriptUrl)return;const app=document.getElementById('app');if(!app||document.getElementById('br-mj-note'))return;
+  const d=document.createElement('div');d.id='br-mj-note';d.className='nx-trial';d.style.cssText='background:#f2b55226;border:1px solid #f2b55288;color:#f2b552;padding:10px 16px;font:600 14px system-ui,sans-serif;text-align:center';
+  d.textContent='Monthly jobs aren’t saving to a sheet yet: ticks stay on this iPad until the monthly sheet is set up. Tell a manager.';app.insertBefore(d,app.firstChild);},2500);
+
 /* ── ROLL-OUT WAVES + WHO'S USING THIS IPAD (added 26 Nov 2026) ──
    Changes switch on in waves so staff get a few at a time: wave 2 from Mon 30 Nov, wave 3 from Mon 7 Dec (6am).
    Preview a wave early by adding ?wave=2 or ?wave=3 to the page address (it lasts for that browser tab).

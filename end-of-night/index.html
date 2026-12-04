@@ -377,12 +377,7 @@ html body{background:radial-gradient(900px 420px at 85% -5%,#5c2e9155 0,transpar
       <button class="btn btn-accent" onclick="saveStaffToSheet()">Save to Sheet</button>
     </div>
     <div class="staff-mgmt" id="staff-mgmt" style="display:none">
-      <div class="staff-mgmt-title">Manage Staff List</div>
-      <div class="staff-mgmt-row">
-        <input class="staff-mgmt-input" id="new-staff-input" placeholder="New staff member name…"/>
-        <button class="btn btn-green" onclick="addStaffMember()">+ Add</button>
-      </div>
-      <div class="staff-remove-list" id="staff-remove-list"></div>
+      <div class="staff-mgmt-title">Staff list</div><p style="margin:6px 0 10px;color:var(--muted,#8a8a96);font-size:14px">Names come from the pub’s <b>Who’s who</b> page, so they’re the same on every page. Add, remove or rename people there.</p><a class="btn btn-green" href="../staff/" style="text-decoration:none;display:inline-block">Open Who’s who</a><div id="staff-remove-list" style="display:none"></div>
     </div>
   </div>
 
