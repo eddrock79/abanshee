@@ -78,7 +78,7 @@ function fmt(s){const d=new Date(String(s).slice(0,10)+'T12:00:00');return isNaN
 const WHO_IDLE=20*60000;
 function whoGet(){try{const w=JSON.parse(localStorage.getItem('bl_who')||'null');return w&&w.n&&Date.now()-w.t<WHO_IDLE?w.n:'';}catch(e){return '';}}
 function whoSet(n){try{if(n)localStorage.setItem('bl_who',JSON.stringify({n:n,t:Date.now()}));}catch(e){}}
-function fixName(n){n=String(n||'').trim();if(pub()==='bl'){const rn={Alix:'Lex',David:'Dave',Richard:'Dick'};n=rn[n]||n;}return n;}
+function fixName(n){n=String(n||'').trim();if(pub()==='bl'){const rn={Alix:'Lex',David:'Dave',Richard:'Dick'};n=rn[n]||n;if(['maja','john'].includes(n.toLowerCase()))n='';}return n;}   // Banshee: renames, and leavers left out
 let WHO='',NAMES=[],RECS=[],PROGS={},LOADED=false;
 function progKey(n){return 'alc_prog_'+String(n||'').trim().toLowerCase().replace(/[^a-z]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30);}   // the Compliance script only takes setting keys of a-z and _
 

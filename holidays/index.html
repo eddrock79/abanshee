@@ -221,7 +221,7 @@ const STAFF_JSON_URL  = '../rotas/staff.json';
 // Fallback to shifts.json if staff.json not yet published (first run)
 const SHIFTS_URL      = '../rotas/shifts.json';
 // Hardcoded fallback if both URLs fail
-const FALLBACK_NAMES  = ['Connor','Craig','Ryan','Theresa','Maja','Rory',
+const FALLBACK_NAMES  = ['Connor','Craig','Ryan','Theresa','Rory',
                          'Blue','Jenni','Hannah','Kat','Eva','Lex'];
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -237,7 +237,7 @@ async function loadStaffNames() {
     const res = await fetch(STAFF_JSON_URL + '?t=' + Date.now());
     if (!res.ok) throw new Error('staff.json not found');
     const data = await res.json();
-    const names = data.names || [];
+    const names = (data.names || []).map(n => ({Alix: 'Lex'}[n] || n)).filter(n => !/^tester$/i.test(n) && !['maja','john'].includes(String(n).toLowerCase()));   // 4 Dec 2026: Alix is Lex; leavers and the test name left out
     if (names.length === 0) throw new Error('empty names list');
     sel.innerHTML = '<option value="">— Select your name —</option>' +
       names.map(n => `<option>${n}</option>`).join('');

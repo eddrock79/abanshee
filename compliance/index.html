@@ -807,7 +807,7 @@ function drawAll(){applyRules();drawTabs();drawPick();if(TAB==='overview')drawOv
   if(!OED)oedRender();}
 
 // 4 Dec 2026: Dave and Dick aren't on the rota or every sheet, but always do these jobs, so they're always in the name list (David/Richard on old sheets show as Dave/Dick)
-function withAlwaysStaff(a){const br=/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||''),rn=br?{}:{David:'Dave',Richard:'Dick',Alix:'Lex'},o=[];a.concat(br?[]:['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
+function withAlwaysStaff(a){const br=/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||''),rn=br?{}:{David:'Dave',Richard:'Dick',Alix:'Lex'},o=[],left=br?[]:['maja','john'];a.concat(br?[]:['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!left.includes(String(n).toLowerCase())&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
 async function loadStaff(){try{const r=await fetch('https://docs.google.com/spreadsheets/d/'+BL_CFG.endOfNight+'/gviz/tq?tqx=out:csv&sheet=Staff&t='+Date.now(),{cache:'no-store'});
   if(r.ok)STAFF=(await r.text()).split('\n').slice(1).map(l=>l.split(',')[0].replace(/"/g,'').trim()).filter(n=>n&&!/set onshift/i.test(n));}catch(e){}
   STAFF=withAlwaysStaff(STAFF);

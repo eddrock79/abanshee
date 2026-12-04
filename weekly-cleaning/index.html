@@ -462,7 +462,7 @@ const PIN_SHEET_ID=BL_CFG.weeklyJobs;
 const HANDOVER_KEY='bl_handover_notes';
 // Shared notes sheet (handover sync). Same /exec URL the Home page uses.
 const NOTES_SCRIPT_URL=BL_CFG.sharedScript||BL_CFG.notesScript;
-const DEFAULT_STAFF=['Lex','Blue','Connor','Craig','Dave','Dick','Edd','Esje','Eva','Hannah','Jennifer','Maja','Rory','Ryan','Simon','Theresa'];
+const DEFAULT_STAFF=['Lex','Blue','Connor','Craig','Dave','Dick','Edd','Esje','Eva','Hannah','Jennifer','Rory','Ryan','Simon','Theresa'];
 const DEFAULT_JOBS=[
   {id:1,day:'Monday',job:'Restock bar fridges',homeDay:'Monday'},{id:2,day:'Monday',job:'Clean glasswasher filters',homeDay:'Monday'},
   {id:3,day:'Monday',job:'Check cellar gas levels',homeDay:'Monday'},{id:4,day:'Monday',job:'Wipe down bar surfaces',homeDay:'Monday'},
@@ -716,8 +716,8 @@ function nxAddExtra(n){const a=nxExtra();if(n&&!a.some(x=>x.toLowerCase()===n.to
 /* tonight's rota: this page's copy, or the one the Home page keeps (Monthly has none of its own) */
 function nxRotaNames(){try{if(typeof tonightCrew==='function'){const t=tonightCrew();if(t.length)return t;}const days=JSON.parse(localStorage.getItem('bl_shifts')||'{}'),iso=nxNightIso();const k=days[iso]?iso:Object.keys(days).filter(x=>x.slice(5)===iso.slice(5)).pop();return((k&&days[k])||[]).map(x=>x.name).filter(Boolean);}catch(e){return [];}}
 // 4 Dec 2026: Dave and Dick aren't on the rota or every sheet, but always do these jobs, so they're always in the name list (David/Richard on old sheets show as Dave/Dick)
-function withAlwaysStaff(a){const br=/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||''),rn=br?{}:{David:'Dave',Richard:'Dick',Alix:'Lex'},o=[];a.concat(br?[]:['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
-function nxCrew(){const set=[];const rota=nxRotaNames();const base=rota.length?rota.concat(nxExtra()):state.staff.filter(s=>s.onShift).map(s=>s.name).concat(nxExtra());base.forEach(n=>{if(n&&!set.some(x=>x.toLowerCase()===n.toLowerCase()))set.push(n);});
+function withAlwaysStaff(a){const br=/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||''),rn=br?{}:{David:'Dave',Richard:'Dick',Alix:'Lex'},o=[],left=br?[]:['maja','john'];a.concat(br?[]:['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!left.includes(String(n).toLowerCase())&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
+function nxCrew(){const set=[];const rota=nxRotaNames();const base=rota.length?rota.concat(nxExtra()):state.staff.filter(s=>s.onShift).map(s=>s.name).concat(nxExtra());base.forEach(n=>{if(n&&!(!/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||'')&&['maja','john'].includes(String(n).toLowerCase()))&&!set.some(x=>x.toLowerCase()===n.toLowerCase()))set.push(n);});   /* Banshee leavers left out */
   const me=nxMe();if(me&&!set.includes(me))set.push(me);return set;}
 function nxToast(t){const o=document.querySelector('.nx-toast');if(o)o.remove();const d=document.createElement('div');d.className='nx-toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800);}
 function nxRedraw(p){if(currentTab===String(p).toLowerCase())renderDay(p);}

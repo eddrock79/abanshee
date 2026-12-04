@@ -285,7 +285,7 @@ async function getJSON(u){ try { const r = await fetch(u + (u.includes('?') ? '&
 async function loadNames(){
   const sh = await getJSON('../rotas/shifts.json'), days = (sh && sh.days) || {}, k = days[night()] ? night() : Object.keys(days).filter(x => x.slice(5) === night().slice(5)).pop();
   ROTA = ((k && days[k]) || []).map(x => x.name).filter(Boolean);
-  const st = await getJSON('../rotas/staff.json'); STAFF = ((st && st.names) || []).filter(n => !ROTA.includes(n));
+  const st = await getJSON('../rotas/staff.json'); STAFF = ((st && st.names) || []).map(n => PUB === 'bl' ? ({Alix: 'Lex'}[n] || n) : n).filter(n => !ROTA.includes(n) && !/^tester$/i.test(n) && !(PUB === 'bl' && ['maja','john'].includes(String(n).toLowerCase())));   // Banshee: Alix is Lex; leavers and the test name left out
   render();
 }
 const BUILTIN = COURSES.slice(); let CUSTOM = [];

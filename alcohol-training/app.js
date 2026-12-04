@@ -17,7 +17,7 @@ const WHO_IDLE=20*60000;
 function whoGet(){try{const w=JSON.parse(localStorage.getItem('bl_who')||'null');return w&&w.n&&Date.now()-w.t<WHO_IDLE?w.n:'';}catch(e){return '';}}
 function whoSet(n){try{if(n)localStorage.setItem('bl_who',JSON.stringify({n:n,t:Date.now()}));}catch(e){}}
 let WHO='',NAMES=[],RECS=[],LOADED=false;
-function fixName(n){n=String(n||'').trim();if(pub()==='bl'){const rn={Alix:'Lex',David:'Dave',Richard:'Dick'};n=rn[n]||n;}return n;}
+function fixName(n){n=String(n||'').trim();if(pub()==='bl'){const rn={Alix:'Lex',David:'Dave',Richard:'Dick'};n=rn[n]||n;if(['maja','john'].includes(n.toLowerCase()))n='';}return n;}   // Banshee: renames, and leavers left out
 async function loadNames(){const out=[];const add=n=>{n=fixName(n);if(n&&!out.some(x=>x.toLowerCase()===n.toLowerCase()))out.push(n);};
   try{const r=await fetch((window.ALC_ROTA||'../rotas/shifts.json')+'?t='+Date.now(),{cache:'no-store'});if(r.ok){const days=(await r.json()).days||{},k=days[night()]?night():Object.keys(days).filter(x=>x.slice(5)===night().slice(5)).pop();((k&&days[k])||[]).forEach(x=>add(x.name));}}catch(e){}
   try{const r=await fetch('https://docs.google.com/spreadsheets/d/'+BL_CFG.endOfNight+'/gviz/tq?tqx=out:csv&sheet=Staff&t='+Date.now(),{cache:'no-store'});
