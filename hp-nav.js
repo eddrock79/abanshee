@@ -32,7 +32,7 @@
     ['Health and safety', DASH + '/hs.html'], ['Lost property', site + '/lost-property/'], ['Cocktails', site + '/cocktails/'],
     P === 'br' ? ['Drinks menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'] : ['Drinks menu', 'https://menu.hauntedpubs.co.uk/?bansheestaff='],
     P === 'bl' ? ['Calendar', DASH + '/events.html'] : null, ['Holidays', DASH + '/holidays.html'],
-    ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ["Who's who", NAS + ':8114/board/whoami.html?venue=' + P], ['Entertainment invoices', DASH + '/entertainment.html'], ['Lighting', DASH + '/lights.html'],
+    ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ["Who's who", site + '/staff/']   /* 4 Dec 2026: staff list + other names, kept at each pub */, ['Entertainment invoices', DASH + '/entertainment.html'], ['Lighting', DASH + '/lights.html'],
     P === 'br' ? ['QLC+', DASH + '/qlc.html'] : null, P === 'br' ? ['Sound desk', 'http://192.168.0.24'] : null,
     ['Trello board', P === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca']
   ].filter(Boolean);
@@ -51,8 +51,8 @@
     var FB = 'https://banshee.hauntedpubs.co.uk/';     // fallback copy if the board service can't hand the file out
     var hl = document.createElement('link'); hl.rel = 'stylesheet'; hl.href = 'start-hub2.css?v=16';
     hl.onerror = function () { hl.onerror = null; hl.href = FB + 'start-hub2.css?v=16'; }; document.head.appendChild(hl);
-    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=27';
-    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=27'; document.head.appendChild(y); }; document.head.appendChild(hs);
+    var hs = document.createElement('script'); hs.src = 'start-hub2.js?v=28';
+    hs.onerror = function () { var y = document.createElement('script'); y.src = FB + 'start-hub2.js?v=28'; document.head.appendChild(y); }; document.head.appendChild(hs);
   }
   // ── Dashboard layout (main board and sales only) ──
   // live for everyone since 21 Nov 2026

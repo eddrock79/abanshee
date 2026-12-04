@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff list and who's who — Banshee Labyrinth</title>
+<link rel="apple-touch-icon" href="../logo.jpg">
+<!-- 4 Dec 2026: each pub's staff list and who's who, kept at the pub by its managers.
+     People: Compliance sheet Settings "staff_list" (every Checklists page reads it through staff-list.js).
+     Other names (till logins, nicknames, old spellings): Settings "till_map" {other name: person; "" = not a person},
+     the same map the points league uses to count till sales. Till logins seen lately: Settings "till_seen" (from the Staff Hub service).
+     Source: builders/compliance/staff.html -->
+<style>
+  :root{--bg:#0d0d0f;--surface:#17171a;--surface2:#1f1f24;--border:#2a2a30;--accent:#4fb8a8;--red:#e85d5d;--ok:#7ad38a;--amber:#ffb547;--text:#e8e8ec;--muted:#8a8a96}
+  *{box-sizing:border-box}html,body{margin:0}
+  .nav-bar a,.topbar a{text-decoration:none}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;font-size:17px;line-height:1.45;min-height:100vh}
+  .wrap{max-width:900px;margin:0 auto;padding:18px 16px 90px}
+  h1{font-size:28px;margin:6px 0 4px}h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:24px 0 10px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin:12px 0}
+  .box.warn{border-color:var(--amber);background:rgba(255,181,71,.08)}.box.ok{border-color:var(--ok);background:rgba(122,211,138,.07)}
+  .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+  .p{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+  .p .nm{font:700 19px system-ui,sans-serif;width:100%;padding:6px 8px;border-radius:8px;border:1px solid transparent;background:none;color:var(--text)}
+  .ed .p .nm{border-color:var(--border);background:var(--surface2)}
+  .tag{font-size:12px;color:var(--muted);margin:2px 0 6px 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font:600 14px system-ui,sans-serif;padding:5px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+  .chip button{font:700 14px system-ui,sans-serif;background:none;border:0;color:var(--red);cursor:pointer;padding:0 2px}
+  .add{display:flex;gap:6px;margin-top:8px}.add input{flex:1;min-width:0;font:15px system-ui,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}
+  .btn{font:700 15px system-ui,sans-serif;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
+  .btn.bad{border-color:var(--red);color:var(--red)}.btn.go{background:var(--accent);border-color:var(--accent);color:#0a0a0b}.btn.sm{font-size:13px;padding:6px 10px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--border)}.row:last-child{border-bottom:0}
+  .row b{flex:1 1 160px}.row select{flex:1 1 200px;font:600 15px system-ui,sans-serif;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}
+  .savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--border);display:none;gap:10px;align-items:center}
+  .savebar.on{display:flex}.savebar .msg{flex:1;font-weight:700}
+  .msg.good{color:var(--ok)}.msg.bad{color:var(--red)}
+  .ro .mgr{display:none}.ed .ro-only{display:none}
+</style>
+</head>
+<body>
+<div class="topbar" style="position:relative;">
+  <div class="topbar-logo">Who's who</div>
+  <img class="topbar-centre-logo" src="../logo.jpg" alt="The Banshee Labyrinth">
+  <div class="topbar-right"></div>
+</div>
+<div class="nav-bar">
+  <a class="nav-btn" id="nav-home" href="../home">Home</a>
+  <a class="nav-btn" href="../end-of-night">End Of Night</a>
+  <a class="nav-btn" href="../weekly-cleaning">Weekly Jobs</a>
+  <a class="nav-btn" href="../monthly-cleaning">Monthly Jobs</a>
+  <button class="nav-btn" type="button" onclick="BLAuth.switchVenue()" style="cursor:pointer">Switch Venue</button>
+  <button class="nav-btn" onclick="BLAuth.logout()" style="cursor:pointer;color:var(--red);border-color:var(--red)">Log Out</button>
+</div>
+
+<div class="wrap ro" id="wrap">
+  <h1>Staff list and who's who</h1>
+  <p class="sub">Everyone who works here, and the other names they go by: till logins, nicknames, old spellings. Every page uses this list for names, and the till names make sure sales count towards points and Hero of the week.</p>
+  <div id="state"></div>
+  <div class="box ro-only"><b>Is your till login matched to you?</b><div class="sub" style="margin:4px 0 8px">If your name below doesn't show your till login, find it on the Staff Hub and tap it.</div><a class="btn" id="claim" target="_top" href="#">Find my till login</a></div>
+  <h2>Who works here <span id="count"></span></h2>
+  <div class="people" id="people"><span class="sub">Loading…</span></div>
+  <div class="mgr" style="margin-top:12px"><button class="btn" type="button" onclick="addPerson()">＋ Add someone</button></div>
+  <div id="tills"></div>
+  <div id="rota"></div>
+  <div class="savebar" id="savebar"><span class="msg" id="msg">Changes not saved yet</span><button class="btn" type="button" onclick="load()">Undo changes</button><button class="btn go" type="button" id="save" onclick="save()">Save</button></div>
+</div>
+
+<script src="../staff-list.js?v=20261204a"></script>
+<script src="../bl-config.js"></script>
+<script src="../bl-auth.js"></script>
+<script>
+const COMPLIANCE_URL='https://script.google.com/macros/s/AKfycbzGitKoipTO-LeDPf3-cK9pkxfSlHqD_dTdcOQLMYlRmSmRmf6wNLBjfhIO_rC-wRPX/exec';
+const NAS='http://100.90.189.89';
+function pub(){return /rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||'')?'br':'bl';}
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
+let MGR=false,LIST=[],MAP={},SEEN=[],ROTA_NAMES=new Set(),SAVED=false,DIRTY=false;
+
+async function load(){DIRTY=false;$('savebar').classList.remove('on');$('people').innerHTML='<span class="sub">Loading…</span>';
+  let d={};try{d=await (await fetch(COMPLIANCE_URL+'?action=compliance&pub='+pub()+'&t='+Date.now(),{cache:'no-store'})).json();}catch(e){}
+  const S={};((d&&d.Settings)||[]).forEach(x=>S[x.Key]=String(x.Value||''));
+  try{LIST=JSON.parse(S.staff_list||'[]');}catch(e){LIST=[];}SAVED=Array.isArray(LIST)&&LIST.length>0;if(!SAVED)LIST=[];
+  try{MAP=JSON.parse(S.till_map||'{}')||{};}catch(e){MAP={};}
+  try{SEEN=JSON.parse(S.till_seen||'[]')||[];}catch(e){SEEN=[];}
+  ROTA_NAMES=new Set();
+  try{const days=(await (await fetch('../rotas/shifts.json?t='+Date.now(),{cache:'no-store'})).json()).days||{},now=new Date(),t=iso(now),ago=iso(new Date(now-42*864e5));
+    Object.keys(days).forEach(k=>{if(k>=ago)(days[k]||[]).forEach(x=>{const n=String(x.name||'').trim();if(n)ROTA_NAMES.add(n);});});}catch(e){}
+  draw();}
+function others(p){return Object.keys(MAP).filter(k=>MAP[k]&&same(MAP[k],p)&&!same(k,p)).sort((a,b)=>a.localeCompare(b));}
+function onRota(p){return [...ROTA_NAMES].some(r=>same(r,p)||same(MAP[r]||'',p));}
+function dirty(){DIRTY=true;$('savebar').classList.add('on');$('msg').className='msg';$('msg').textContent='Changes not saved yet';}
+function draw(){
+  $('wrap').className='wrap '+(MGR?'ed':'ro');
+  $('claim').href=NAS+':8114/board/whoami.html?venue='+pub();
+  $('state').innerHTML=!SAVED&&!LIST.length?'<div class="box warn">No staff list saved yet. '+(MGR?'Add everyone who works here and tap Save.':'A manager sets it up.')+'</div>':
+    (MGR?'':'<div class="box">Managers edit this list. Log in as a manager to add, remove or rename people.</div>');
+  $('count').textContent=LIST.length?'('+LIST.length+')':'';
+  $('people').innerHTML=LIST.map((p,i)=>{const o=others(p);
+    return `<div class="p">${MGR?`<input class="nm" value="${esc(p)}" data-i="${i}" onchange="rename(+this.dataset.i,this.value)" aria-label="Name">`:`<div class="nm">${esc(p)}</div>`}
+      <div class="tag">${onRota(p)?'On the rota lately':'Not on the rota lately'}</div>
+      <div class="chips">${o.length?o.map(k=>`<span class="chip" title="Other name">${esc(k)}${MGR?`<button type="button" aria-label="Unlink ${esc(k)}" data-k="${esc(k)}" onclick="unlink(this.dataset.k)">✕</button>`:''}</span>`).join(''):'<span class="sub" style="font-size:13px;margin:0">No other names</span>'}</div>
+      <div class="add mgr"><input placeholder="Till login or other name" data-i="${i}" onkeydown="if(event.key==='Enter')linkName(+this.dataset.i,this)"><button class="btn sm" type="button" data-i="${i}" onclick="linkName(+this.dataset.i,this.previousElementSibling)">Link</button></div>
+      <div class="mgr" style="margin-top:8px"><button class="btn sm bad" type="button" data-i="${i}" onclick="removePerson(+this.dataset.i)">Remove (left)</button></div></div>`;}).join('')||'<span class="sub">No one on the list yet.</span>';
+  // till logins seen in the last 6 weeks that aren't matched to anyone
+  const cut=iso(new Date(Date.now()-42*864e5));
+  const loose=SEEN.filter(x=>String(x[1]||'')>=cut&&!(x[0] in MAP)&&!LIST.some(p=>same(p,x[0]))).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  $('tills').innerHTML=loose.length?`<h2>Till logins not matched yet (${loose.length})</h2><div class="box"><div class="sub" style="margin:0 0 6px">${MGR?'Pick who each one is, so their sales count. Choose “Not a person” for manager or test logins.':'A manager matches these, or you can claim yours on the Staff Hub.'}</div>`+
+    loose.map(x=>`<div class="row"><b>${esc(x[0])}</b><span class="sub" style="margin:0;font-size:13px">last on the till ${esc(String(x[1]).slice(5))}</span>${MGR?`<select data-t="${esc(x[0])}" onchange="matchTill(this.dataset.t,this.value)"><option value="">Who is this?</option>${LIST.map(p=>`<option>${esc(p)}</option>`).join('')}<option value="__skip">Not a person (leave out)</option></select>`:''}</div>`).join('')+'</div>':
+    (SEEN.length?'<h2>Till logins</h2><div class="box ok">✓ Every till login from the last 6 weeks is matched.</div>':'');
+  const miss=[...ROTA_NAMES].filter(r=>!LIST.some(p=>same(p,r))&&!(r in MAP&&MAP[r])).sort();
+  $('rota').innerHTML=miss.length&&MGR?`<h2>On the rota but not on the list</h2><div class="box"><div class="sub" style="margin:0 0 8px">They still show on nights they're on the rota. Tap to add them, or link the name to someone already on the list (e.g. a different spelling).</div><div class="chips">${miss.map(n=>`<button class="btn sm" type="button" data-n="${esc(n)}" onclick="LIST.push(this.dataset.n);dirty();draw()">＋ ${esc(n)}</button>`).join('')}</div></div>`:'';}
+function addPerson(){const n=(prompt('Name (as it is on the rota):')||'').replace(/\s+/g,' ').trim();if(!n)return;if(LIST.some(p=>same(p,n))){alert(n+' is already on the list.');return;}LIST.push(n);LIST.sort((a,b)=>a.localeCompare(b));dirty();draw();}
+function rename(i,v){const old=LIST[i],n=String(v||'').replace(/\s+/g,' ').trim();if(!n||same(old,n)){draw();return;}
+  if(LIST.some((p,j)=>j!==i&&same(p,n))){alert(n+' is already on the list.');draw();return;}
+  Object.keys(MAP).forEach(k=>{if(MAP[k]&&same(MAP[k],old))MAP[k]=n;});MAP[old]=n;   // keep the old name linked, e.g. Alix → Lex
+  LIST[i]=n;dirty();draw();}
+function removePerson(i){const p=LIST[i];if(!confirm('Take '+p+' off the list (they have left)? Their training records are kept.'))return;LIST.splice(i,1);dirty();draw();}
+function linkName(i,inp){const k=String(inp.value||'').replace(/\s+/g,' ').trim();if(!k)return;const p=LIST[i];
+  if(same(k,p)){inp.value='';return;}
+  const other=LIST.find(x=>same(x,k));if(other){alert(k+' is a separate person on the list.');return;}
+  if(MAP[k]&&!same(MAP[k],p)&&!confirm(k+' is linked to '+MAP[k]+'. Link it to '+p+' instead?'))return;
+  MAP[k]=p;inp.value='';dirty();draw();}
+function unlink(k){delete MAP[k];dirty();draw();}
+function matchTill(t,v){if(!v)return;MAP[t]=v==='__skip'?'':v;dirty();draw();}
+async function save(){const names=[];LIST.map(n=>String(n).replace(/\s+/g,' ').trim()).filter(Boolean).forEach(n=>{if(!names.some(x=>same(x,n)))names.push(n);});names.sort((a,b)=>a.localeCompare(b));
+  const b=$('save');b.disabled=true;$('msg').className='msg';$('msg').textContent='Saving…';
+  const post=async(key,value)=>{try{const r=await fetch(COMPLIANCE_URL,{method:'POST',body:JSON.stringify({action:'setting',pub:pub(),key,value:JSON.stringify(value),by:(window.BL_CFG&&BL_CFG.venueName)||'Manager'})});return !!((await r.json().catch(()=>({}))).ok);}catch(e){return false;}};
+  const ok=(await post('staff_list',names))&&(await post('till_map',MAP));b.disabled=false;
+  if(!ok){$('msg').className='msg bad';$('msg').textContent='Couldn’t save. Check the Wi-Fi and try again.';return;}
+  try{localStorage.setItem('hp_staff_'+pub(),JSON.stringify(names));}catch(e){}
+  LIST=names;SAVED=true;DIRTY=false;draw();$('msg').className='msg good';$('msg').textContent='✓ Saved';setTimeout(()=>{if(!DIRTY)$('savebar').classList.remove('on');},2500);}
+window.addEventListener('beforeunload',e=>{if(DIRTY){e.preventDefault();e.returnValue='';}});
+function boot(){MGR=!!(window.BLAuth&&BLAuth.isManager&&BLAuth.isManager());load();}
+(async function(){if(window.BLConfig&&BLConfig.refresh){try{await BLConfig.refresh();}catch(e){}}
+  BLAuth.init({appName:"Who's who",require:'staff',onReady:boot});})();
+</script>
+<script src="../bl-header.js" defer></script>
+<link rel="stylesheet" href="../bl-style.css">
+</body>
+</html>

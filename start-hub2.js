@@ -32,7 +32,7 @@
       ['Holidays', V === 'br' ? 'Holiday days left' : 'Days left and ask for time off', q(nas + '/holidays.html')],
       ['Questions', 'Ask instead of messaging the group', q(nas + '/questions.html')],
       ['Ideas', 'Post an idea for the pub', q(nas + '/ideas.html')],
-      ["Who's who", 'Match your till login to your name', 'http://' + location.hostname + ':8114/board/whoami.html?venue=' + V],
+      ["Who's who", 'Everyone here and the names they go by, including till logins', q(site + '/staff/')],   // 4 Dec 2026: one page per pub
       ['Trello board', "Today's on-shift jobs", V === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca'],
       ['Lighting', 'Venue lights', q(nas + '/lights.html')],
       V === 'br' ? ['QLC+', 'Lighting desk', q(nas + '/qlc.html')] : null,
