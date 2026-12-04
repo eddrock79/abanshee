@@ -612,7 +612,7 @@ function loadState(){
   try{const s=localStorage.getItem('bl_state');if(s){const st=JSON.parse(s);
     if(!st.jobs||!st.jobs.length){st.jobs=DEFAULT_JOBS.map(j=>({...j,assignedTo:'',done:false,timestamp:'',notes:''}));}
     if(!st.staff||!st.staff.length){st.staff=DEFAULT_STAFF.map(n=>({name:n,onShift:false}));}
-    {const rn={David:'Dave',Richard:'Dick'};st.staff=st.staff.map(x=>rn[x.name]?{...x,name:rn[x.name]}:x).filter((x,i,a)=>a.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase())===i);}   // 4 Dec 2026: David/Richard go by Dave/Dick
+    if(!/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||'')){const rn={David:'Dave',Richard:'Dick'};st.staff=st.staff.map(x=>rn[x.name]?{...x,name:rn[x.name]}:x).filter((x,i,a)=>a.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase())===i);}   // 4 Dec 2026: David/Richard go by Dave/Dick
     return st;}}catch(e){}
   return{staff:DEFAULT_STAFF.map(n=>({name:n,onShift:false})),jobs:DEFAULT_JOBS.map(j=>({...j,assignedTo:'',done:false,timestamp:'',notes:''}))};
 }
@@ -716,7 +716,7 @@ function nxAddExtra(n){const a=nxExtra();if(n&&!a.some(x=>x.toLowerCase()===n.to
 /* tonight's rota: this page's copy, or the one the Home page keeps (Monthly has none of its own) */
 function nxRotaNames(){try{if(typeof tonightCrew==='function'){const t=tonightCrew();if(t.length)return t;}const days=JSON.parse(localStorage.getItem('bl_shifts')||'{}'),iso=nxNightIso();const k=days[iso]?iso:Object.keys(days).filter(x=>x.slice(5)===iso.slice(5)).pop();return((k&&days[k])||[]).map(x=>x.name).filter(Boolean);}catch(e){return [];}}
 // 4 Dec 2026: Dave and Dick aren't on the rota or every sheet, but always do these jobs, so they're always in the name list (David/Richard on old sheets show as Dave/Dick)
-function withAlwaysStaff(a){const rn={David:'Dave',Richard:'Dick'},o=[];a.concat(['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
+function withAlwaysStaff(a){const br=/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||''),rn=br?{}:{David:'Dave',Richard:'Dick'},o=[];a.concat(br?[]:['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
 function nxCrew(){const set=[];const rota=nxRotaNames();const base=rota.length?rota.concat(nxExtra()):state.staff.filter(s=>s.onShift).map(s=>s.name).concat(nxExtra());base.forEach(n=>{if(n&&!set.some(x=>x.toLowerCase()===n.toLowerCase()))set.push(n);});
   const me=nxMe();if(me&&!set.includes(me))set.push(me);return set;}
 function nxToast(t){const o=document.querySelector('.nx-toast');if(o)o.remove();const d=document.createElement('div');d.className='nx-toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800);}

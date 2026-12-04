@@ -156,10 +156,10 @@
       <div id="water-form"></div>
     </div>
     <div class="card"><h2>Recent water checks</h2><div id="water-hist"></div></div>
-    <div class="card mgr-only"><h2>Taps, showers and outlets <small>one per line: name | hot, cold or mixed | little used (yes/no)</small></h2>
-      <label class="f"><textarea id="set-outlets" style="min-height:120px" placeholder="Ladies toilet sink | mixed | no&#10;Cellar tap | cold | yes&#10;Staff shower | mixed | yes&#10;Hot water tank (stored) | hot | no"></textarea></label>
-      <button class="btn go" type="button" onclick="saveLists(['outlets'])">Save outlets</button>
-      <p class="note">Little-used outlets get flushed weekly. Hot water should reach at least 50°C within a minute (60°C stored in the tank); cold should be below 20°C within 2 minutes.</p>
+    <div class="card mgr-only"><h2>Taps and outlets <small>each area where the water is checked</small></h2>
+      <div id="out-ed"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" type="button" onclick="oedAdd()">＋ Add area</button><button class="btn go" type="button" onclick="oedSave()">Save areas</button></div>
+      <p class="note">Little-used outlets get flushed weekly. Hot water should reach at least 50°C within a minute; cold should be below 20°C within 2 minutes. Name the tank “Hot water tank” and it is checked against 60°C.</p>
     </div>
   </section>
 
@@ -321,7 +321,6 @@ const BASE_RULES={
   fire_drill:{label:'Fire drill (twice a year)',area:'fire',days:183,drill:true},
   legionella_flush:{label:'Weekly flush of little-used outlets',area:'water',days:7,item:'outlets_little',multi:true},
   legionella_temp:{label:'Monthly water temperatures',area:'water',days:31,temps:true},
-  showerhead:{label:'Quarterly showerhead clean and descale',area:'water',days:92},
   legionella_review:{label:'Annual legionella risk assessment review',area:'water',days:365},
   fra_review:{label:'Annual fire risk assessment review',area:'fra',days:365}
 };
@@ -371,6 +370,18 @@ function fmt(iso){if(!iso)return '';const d=new Date(iso+'T12:00:00');return isN
 function msg(t,ok){const m=$('cp-msg');m.textContent=t;m.className='msg '+(ok?'ok':'bad');clearTimeout(msg._t);msg._t=setTimeout(()=>{m.className='msg'},6000);window.scrollTo({top:0,behavior:'smooth'});}
 function lines(k){return String(SET[k]||'').split('\n').map(s=>s.trim()).filter(Boolean);}
 function outlets(){return lines('outlets').map(l=>{const p=l.split('|').map(s=>s.trim());return {name:p[0],kind:(p[1]||'mixed').toLowerCase(),little:/^y/i.test(p[2]||'')};});}
+// ── taps and outlets editor (4 Dec 2026): area · hot/cold · how often used, with add/remove; still saved as the 'outlets' setting, one "name | kind | yes/no" per line ──
+let OED=null;   // the rows being edited (null = show what is saved)
+const OED_KINDS=[['mixed','Hot and cold'],['hot','Hot only'],['cold','Cold only']];
+function oedRender(){const el=$('out-ed');if(!el)return;const rows=OED||outlets();
+  el.innerHTML=rows.length?rows.map((o,i)=>`<div class="row oed" style="flex-wrap:wrap;gap:8px"><input class="oed-n" value="${esc(o.name)}" placeholder="Area, e.g. Ladies toilet sink" style="flex:2 1 200px;min-width:0" oninput="oedEdit()" aria-label="Area"><select class="oed-k" style="flex:1 1 130px" onchange="oedEdit()" aria-label="Water">${OED_KINDS.map(([v,t])=>`<option value="${v}"${(o.kind===v||(v==='mixed'&&!OED_KINDS.some(k=>k[0]===o.kind)))?' selected':''}>${t}</option>`).join('')}</select><select class="oed-l" style="flex:1 1 180px" onchange="oedEdit()" aria-label="How often used"><option value="no"${o.little?'':' selected'}>Used every day</option><option value="yes"${o.little?' selected':''}>Little used: flush weekly</option></select><button type="button" class="btn sm bad" onclick="oedDel(${i})">✕ Remove</button></div>`).join(''):'<p class="note">No areas yet. Tap ＋ Add area.</p>';}
+function oedRead(){return [...document.querySelectorAll('#out-ed .oed')].map(r=>({name:r.querySelector('.oed-n').value.trim(),kind:r.querySelector('.oed-k').value,little:r.querySelector('.oed-l').value==='yes'}));}
+function oedEdit(){OED=oedRead();}
+function oedAdd(){OED=oedRead();OED.push({name:'',kind:'mixed',little:false});oedRender();const n=document.querySelectorAll('#out-ed .oed-n');if(n.length)n[n.length-1].focus();}
+function oedDel(i){OED=oedRead();OED.splice(i,1);oedRender();}
+async function oedSave(){const rows=oedRead().filter(o=>o.name);
+  const v=rows.map(o=>o.name.replace(/\|/g,'/')+' | '+o.kind+' | '+(o.little?'yes':'no')).join('\n');
+  try{await post({action:'setting',key:'outlets',value:v});SET.outlets=v;OED=null;msg('Saved.',true);drawAll();}catch(e){msg('Couldn’t save ('+e.message+').',false);}}
 function jsonSet(k,def){try{return JSON.parse(SET[k]||'')||def}catch(e){return def}}
 // ── which checks apply here (managers, Overview tab): switch off ones that don't apply (checks_off) and add your own (checks_extra) ──
 // the five bar-staff checks can't be switched off; custom checks are saved as type 'custom' with the check's name as the item
@@ -679,10 +690,11 @@ async function secSignOut(id){const s=(D.DoorShifts||[]).find(x=>String(x.ID)===
   try{const d=await post({action:'doorShift',id,finish:t});s.Finish=d.finish;msg('Signed out: '+s.Name+' at '+d.finish,true);drawAll();}catch(e){msg('Couldn’t save ('+e.message+').',false);}}
 
 function drawAll(){applyRules();drawTabs();drawPick();if(TAB==='overview')drawOverview();if(TAB==='training')drawTraining();if(TAB==='fire')drawCheckArea('fire');if(TAB==='water')drawCheckArea('water');if(TAB==='other')drawCheckArea('other');if(TAB==='fra')drawFRA();if(TAB==='licence')drawLicence();if(TAB==='docs')drawDocs();if(TAB==='toilets')drawToilets();if(TAB==='security')drawSecurity();
-  ['call_points','em_lights','extinguishers','outlets','toilet_areas','toilet_every','toilet_hours'].forEach(k=>{const el=$('set-'+k);if(el&&document.activeElement!==el)el.value=SET[k]||'';});}
+  ['call_points','em_lights','extinguishers','toilet_areas','toilet_every','toilet_hours'].forEach(k=>{const el=$('set-'+k);if(el&&document.activeElement!==el)el.value=SET[k]||'';});
+  if(!OED)oedRender();}
 
 // 4 Dec 2026: Dave and Dick aren't on the rota or every sheet, but always do these jobs, so they're always in the name list (David/Richard on old sheets show as Dave/Dick)
-function withAlwaysStaff(a){const rn={David:'Dave',Richard:'Dick'},o=[];a.concat(['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
+function withAlwaysStaff(a){const br=/rose/i.test((window.BL_CFG&&BL_CFG.venueKey)||''),rn=br?{}:{David:'Dave',Richard:'Dick'},o=[];a.concat(br?[]:['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
 async function loadStaff(){try{const r=await fetch('https://docs.google.com/spreadsheets/d/'+BL_CFG.endOfNight+'/gviz/tq?tqx=out:csv&sheet=Staff&t='+Date.now(),{cache:'no-store'});
   if(r.ok)STAFF=(await r.text()).split('\n').slice(1).map(l=>l.split(',')[0].replace(/"/g,'').trim()).filter(n=>n&&!/set onshift/i.test(n));}catch(e){}
   STAFF=withAlwaysStaff(STAFF);
