@@ -681,8 +681,11 @@ async function secSignOut(id){const s=(D.DoorShifts||[]).find(x=>String(x.ID)===
 function drawAll(){applyRules();drawTabs();drawPick();if(TAB==='overview')drawOverview();if(TAB==='training')drawTraining();if(TAB==='fire')drawCheckArea('fire');if(TAB==='water')drawCheckArea('water');if(TAB==='other')drawCheckArea('other');if(TAB==='fra')drawFRA();if(TAB==='licence')drawLicence();if(TAB==='docs')drawDocs();if(TAB==='toilets')drawToilets();if(TAB==='security')drawSecurity();
   ['call_points','em_lights','extinguishers','outlets','toilet_areas','toilet_every','toilet_hours'].forEach(k=>{const el=$('set-'+k);if(el&&document.activeElement!==el)el.value=SET[k]||'';});}
 
+// 4 Dec 2026: Dave and Dick aren't on the rota or every sheet, but always do these jobs, so they're always in the name list (David/Richard on old sheets show as Dave/Dick)
+function withAlwaysStaff(a){const rn={David:'Dave',Richard:'Dick'},o=[];a.concat(['Dave','Dick']).forEach(n=>{n=rn[n]||n;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n);});return o;}
 async function loadStaff(){try{const r=await fetch('https://docs.google.com/spreadsheets/d/'+BL_CFG.endOfNight+'/gviz/tq?tqx=out:csv&sheet=Staff&t='+Date.now(),{cache:'no-store'});
   if(r.ok)STAFF=(await r.text()).split('\n').slice(1).map(l=>l.split(',')[0].replace(/"/g,'').trim()).filter(n=>n&&!/set onshift/i.test(n));}catch(e){}
+  STAFF=withAlwaysStaff(STAFF);
   WHO=rfWhoLoad();drawAll();}
 whoWatch(n=>{WHO=n;drawAll();});
 async function loadData(){let cached=null;try{cached=JSON.parse(localStorage.getItem(CCK())||'null');}catch(e){}
