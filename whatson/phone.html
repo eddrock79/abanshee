@@ -2412,7 +2412,7 @@ async function loadData(){
       if(CONFIG.CINEMA_API){
         const r=await fetch(CONFIG.CINEMA_API+"?action=list&t="+Date.now(),{cache:"no-store"});
         if(!r.ok) throw new Error("cinema HTTP "+r.status);
-        const j=await r.json(); state.cinema=Array.isArray(j)?j:[]; cinOK=true;
+        const j=await r.json(); state.cinema=norm666(Array.isArray(j)?j:[]); cinOK=true;
       } else { state.cinema=SAMPLE_CINEMA.slice(); msgs.push("cinema sample (no API set)"); }
     }catch(err){ state.cinema=SAMPLE_CINEMA.slice(); msgs.push("cinema sample ("+err.message+")"); }
     state.dataStatus=(gigOK&&cinOK)?"live":"sample"; paintSrc();
@@ -2431,7 +2431,7 @@ async function loadData(){
         list=SAMPLE_CINEMA.slice(); state.dataStatus="sample"; paintSrc();
         setStatus("No Cinema API set yet — showing sample. Deploy the Apps Script, then paste its /exec URL into CONFIG.CINEMA_API.");
       }
-      state.cinema=Array.isArray(list)?list:[];
+      state.cinema=norm666(Array.isArray(list)?list:[]);
     }catch(err){
       state.cinema=SAMPLE_CINEMA.slice(); state.dataStatus="sample"; paintSrc();
       setStatus("Couldn't reach the Cinema source — showing sample.\n("+err.message+")");
@@ -2925,6 +2925,13 @@ async function buildUpcomingCinema(now, max){
     });
   });
   return films;
+}
+/* The TV planner writes its films into the cinema sheet with ids "tv666-..." and a note at the start
+   of the blurb, "[Channel 666 · ends 21:31]", because the sheet only hands back its usual columns. */
+function norm666(list){
+  return list.map(f=>{ if(!f) return f; const m=String(f.blurb||"").match(/^\[Channel 666(?: · ends (\d{1,2}:\d{2}))?\]\s*/);
+    if(!m && !/^tv666-/.test(String(f.id||""))) return f;
+    const g=Object.assign({}, f, {by:"Channel 666"}); if(m){ g.blurb=g.blurb.slice(m[0].length); if(m[1]&&!g.end) g.end=m[1]; } return g; });
 }
 function is666(f){ return /channel 666/i.test(f.by||""); }
 function dayIdx(d){ return Math.round(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10))/86400000); }
