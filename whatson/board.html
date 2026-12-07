@@ -1587,6 +1587,26 @@ body.lay-tonight .smoke{display:block}
 body.landscape .t-gigs{flex:1 1 0}
 
 body{--evf:"Barlow Condensed","Arial Narrow",sans-serif}
+/* Cinema page in the Events look */
+.cine-hero{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:clamp(14px,2.4vw,40px);text-align:left}
+.cine-hero .cine-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.16;filter:saturate(.8);pointer-events:none}
+.cine-hero .cine-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,5,7,.2),rgba(6,5,7,.85))}
+.cine-hposter{position:relative;height:clamp(200px,27vh,520px);aspect-ratio:2/3;object-fit:cover;border-radius:6px;box-shadow:0 14px 40px -12px #000;border:1px solid var(--rule-strong)}
+.cine-htext{position:relative;min-width:0}
+.cine-hero .ev-hero-top,.cine-hero .ev-hero-meta{justify-content:flex-start}
+.cine-hero .ev-hero-name{margin-left:0;font-size:clamp(30px,6vw,112px);-webkit-line-clamp:2}
+.cine-hero .ev-hero-desc{margin-left:0;display:block;-webkit-line-clamp:unset;overflow:visible}
+.cine-chips{display:flex;gap:.5em;flex-wrap:wrap;margin-top:.45em}
+.cine-chips .ev-chip{color:var(--bone-dim)}
+.cine-chips .ev-chip:first-child{color:#ffb9ab}
+.cine-evrow{color:var(--ember)}
+.cine-evrow .ev-when{display:flex;flex-direction:column;gap:.1em}
+.cine-until{font-family:var(--evf);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--bone-faint);font-size:clamp(12px,1.6vw,28px)}
+.cine-info{font-family:var(--evf);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--spectre);font-size:clamp(12px,1.6vw,28px);margin-top:.1em}
+.cine-evrow .ev-desc{display:block;-webkit-line-clamp:unset;overflow:visible;line-height:1.2}
+.cine-rposter{height:clamp(84px,11vh,200px);aspect-ratio:2/3;object-fit:cover;border-radius:4px;border:1px solid var(--rule)}
+.cine-between{flex:0 0 auto;text-align:center;font-family:var(--evf);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--bone-faint);
+  font-size:clamp(12px,1.6vw,28px);padding-top:clamp(4px,.8vh,12px)}
 body.f-garamond{--evf:"EB Garamond",Georgia,serif}
 body.f-oswald{--evf:"Oswald","Arial Narrow",sans-serif}
 .ev-hero-name,.ev-name,.ev-time,.ev-hero-time,.cine-title{letter-spacing:.01em}
@@ -1976,6 +1996,12 @@ const MODES = {
     testDefault:"2026-06-11T20:00", layout:"cinema", keepAllDay:true,
     rooms:[ {key:"cinema", name:"The Cinema", match:/.*/} ],
     source:{kind:"cinema"}   // reads CONFIG.CINEMA_API (manager entries), enriched via TMDB
+  },
+  hire: {
+    label:"Hire", eyebrow:"The Banshee Labyrinth · Private hire", title:"Private hire",
+    foot:"Ask at the bar to book",
+    testDefault:"2026-06-11T20:00", layout:"hire", keepAllDay:true,
+    rooms:[], source:{kind:"none"}
   },
   prices: {
     label:"Prices", eyebrow:"The Banshee Labyrinth · Bar", title:"RIP Members' Prices",
@@ -2381,6 +2407,7 @@ async function loadData(){
   const mode=MODES[state.mode], src=mode.source;
   setStatus("Loading…"); state.dataStatus="loading"; paintSrc();
 
+  if(src.kind==="none"){ state.dataStatus="live"; paintSrc(); setStatus("Private-hire adverts."); render(); return; }
   if(src.kind==="stub"){
     state.rows=[]; state.dataStatus="stub"; paintSrc();
     setStatus(src.note||"Not connected yet."); render(); return;
@@ -2491,7 +2518,8 @@ function render(){
   const now=getNow();
 
   document.getElementById("eyebrow").textContent=(state.mode==="cinema" && state._cinemaEmpty && !IS_LANDSCAPE) ? CONFIG.HIRE_EYEBROW : mode.eyebrow;
-  { const hire=!!(state.mode==="cinema" && state._cinemaEmpty && !IS_LANDSCAPE); document.body.classList.toggle("hire-on",hire);
+  { const hire=!!((state.mode==="cinema" && state._cinemaEmpty && !IS_LANDSCAPE) || (mode.layout==="hire" && !IS_LANDSCAPE)); document.body.classList.toggle("hire-on",hire);
+    if(mode.layout==="hire" && !IS_LANDSCAPE) document.getElementById("eyebrow").textContent=CONFIG.HIRE_EYEBROW;
     const t=document.getElementById("title"); if(hire) t.innerHTML=CONFIG.HIRE_TITLE; else t.textContent=mode.title; }
   document.getElementById("footNote").textContent=mode.foot;
   document.body.classList.toggle("lay-prices", mode.layout==="prices");
@@ -2501,6 +2529,8 @@ function render(){
     ? `${DAYNAMES[now.dow]} ${now.day} ${MONNAMES[now.mo]}` : "Set a date →";
   document.getElementById("clock").innerHTML = validDate ? fmtClock(now.date) : "--<span class='c'>:</span>--";
 
+  if(mode.layout!=="cinema") document.body.classList.toggle("lay-tonight", mode.layout==="tonight");
+  if(mode.layout==="hire"){ state._cinemaSig=""; const w=document.getElementById("rooms"); if(!w.querySelector(".cpromo,.cpromo-stack-portrait")) renderCinemaPromo(w); return; }
   if(mode.layout==="cinema"){ renderCinema(now, validDate); return; }
   document.body.classList.toggle("lay-tonight", mode.layout==="tonight");
   if(mode.layout==="tonight"){ renderTonight(now, validDate); return; }
@@ -2767,6 +2797,7 @@ async function tmdbLookup(title,year){
       const dj=await (await fetch(`https://api.themoviedb.org/3/movie/${hit.id}?api_key=${CONFIG.TMDB_KEY}&append_to_response=videos,images&include_image_language=en,null`)).json();
       if(dj.runtime) out.runtime=dj.runtime;
       if(dj.overview) out.overview=dj.overview;
+      if(dj.tagline) out.tagline=dj.tagline;
       const vids=((dj.videos||{}).results)||[];
       const tr=vids.find(v=>v.site==="YouTube"&&/trailer/i.test(v.type))||vids.find(v=>v.site==="YouTube");
       if(tr) out.trailer=tr.key;
@@ -2928,8 +2959,10 @@ async function buildUpcomingCinema(now, max){
   const todayKey=isoDate(now);
   let films=(state.cinema||[])
     .map((c,idx)=>({...c,_idx:idx,_date:normDate(c.date),_t:parseClock(c.time)}))
-    .filter(f=> f._date && f._date>=todayKey);
-  films.sort((a,b)=> a._date.localeCompare(b._date) || ((a._t==null?1e9:a._t)-(b._t==null?1e9:b._t)) || (a._idx-b._idx));
+    .filter(f=> f._date && (f._date>=todayKey || (is666(f) && f._date>=nightKey(now))));
+  films=films.filter(f=>{ if(!is666(f)) return true; const e=end666(f); return e==null || e>nowAbs(now); });
+  films.sort((a,b)=> (is666(a)&&is666(b)&&a._t!=null&&b._t!=null) ? (abs666(a)-abs666(b))
+    : (a._date.localeCompare(b._date) || ((a._t==null?1e9:a._t)-(b._t==null?1e9:b._t)) || (a._idx-b._idx)));
   films=films.slice(0, max||4);
   for(const f of films){ f._tmdb=await tmdbLookup(f.title,f.year); }
   // chain blank start times within each date off the previous film's runtime
@@ -2945,6 +2978,15 @@ async function buildUpcomingCinema(now, max){
   });
   return films;
 }
+function is666(f){ return /channel 666/i.test(f.by||""); }
+function dayIdx(d){ return Math.round(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10))/86400000); }
+function nightKey(now){ const d=new Date(now.date.getTime()-6*3600000), p=x=>String(x).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+function nowAbs(now){ return dayIdx(isoDate(now))*1440 + now.date.getHours()*60 + now.date.getMinutes(); }
+function abs666(f){ const t=parseClock(f.time); return t==null ? null : dayIdx(f._date)*1440 + (t<360 ? t+1440 : t); }
+function end666(f){ const st=abs666(f); if(st==null) return null; let e=parseClock(f.end);
+  if(e==null){ const rt=f._tmdb&&f._tmdb.runtime; return rt ? st+rt : null; }
+  e=dayIdx(f._date)*1440 + (e<360 ? e+1440 : e); return e<=st ? e+1440 : e; }
+function live666(f, now){ const st=abs666(f), en=end666(f), n=nowAbs(now); return st!=null && en!=null && n>=st && n<en; }
 function cinemaDateLabel(dstr, now){
   const today=isoDate(now);
   if(dstr<=today) return "Tonight";
@@ -2952,6 +2994,63 @@ function cinemaDateLabel(dstr, now){
   const diff=Math.round((d-t)/86400000);
   if(diff===1) return "Tomorrow";
   return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+}
+
+/* Cinema page, Events look: big card for the film that's on (or next), then the rest as rows. */
+function renderCinemaEv(wrap, films, now){
+  const tt=document.getElementById("title"); if(tt) tt.textContent="Cinema";
+  const night=nightKey(now);
+  // short line for the rows: the film's tagline, else whole sentences of the plot up to ~110 characters
+  const shortPlot=(f,d)=>{ if(f.blurb&&f.blurb.trim()) return f.blurb.trim(); if(d.tagline) return d.tagline;
+    const ss=String(d.overview||"").match(/[^.!?]+[.!?]+(\s|$)/g)||[String(d.overview||"")]; let o="";
+    for(const x of ss){ if(o && (o+x).length>110) break; o+=x; } return o.trim(); };
+  const rt=d=>d&&d.runtime?`${Math.floor(d.runtime/60)}h ${String(d.runtime%60).padStart(2,"0")}`:"";
+  const startOf=f=>is666(f)?parseClock(f.time):f._start;
+  const endOf=f=>{ if(is666(f)){ const e=end666(f); return e==null?null:e%1440; } const d=f._tmdb||{}; return (f._start!=null&&d.runtime)?f._start+d.runtime:null; };
+  const isTonight=f=>is666(f) ? f._date===night : f._date<=isoDate(now);
+  const hero=films[0], hd=hero._tmdb||{}, live=is666(hero)&&live666(hero,now);
+  const hs=startOf(hero), he=endOf(hero);
+  const tag=live ? "On now" : isTonight(hero) ? "Tonight" : "Next film · "+cinemaDateLabel(hero._date, now);
+  const timeTxt=hs!=null ? (live&&he!=null ? "Until "+clockLabel(he) : clockLabel(hs)+(he!=null?" – "+clockLabel(he):"")) : "";
+  const bg=(hd.backdrops&&hd.backdrops[0])||"";
+  const chips=[hero.cert, hd.year||hero.year, rt(hd)].filter(Boolean).map(x=>`<span class="ev-chip">${esc(x)}</span>`).join("");
+  let h=`<div class="tonight cine-ev"><section class="t-sec t-gigs solo">
+    <article class="ev-hero cine-hero${live?" live":""}">
+      ${bg?`<div class="cine-bg" style="background-image:url('${esc(bg)}')"></div>`:""}
+      ${hd.poster?`<img class="cine-hposter" src="${esc(hd.poster)}" alt="">`:""}
+      <div class="cine-htext">
+        <div class="ev-hero-top"><span class="ev-hero-tag"><i class="dot"></i>${esc(tag)}</span></div>
+        <div class="ev-hero-name">${esc(hd.title||hero.title)}</div>
+        <div class="ev-hero-meta">${timeTxt?`<span class="ev-hero-time">${esc(timeTxt)}</span>`:""}</div>
+        ${chips?`<div class="cine-chips">${chips}</div>`:""}
+        ${(hero.blurb||hd.overview)?`<div class="ev-hero-desc">${esc(hero.blurb||hd.overview)}</div>`:""}
+      </div>
+    </article><div class="ev-list">`;
+  let last=null;
+  films.slice(1).forEach(f=>{
+    const d=f._tmdb||{}, s0=startOf(f), e0=endOf(f);
+    const lbl=isTonight(f) ? (isTonight(hero)?"Later tonight":"Tonight") : cinemaDateLabel(f._date, now);
+    if(lbl!==last){ h+=`<div class="ev-day">${esc(lbl)}</div>`; last=lbl; }
+    const info=[d.year||f.year, rt(d), f.cert].filter(Boolean).join(" · ");
+    h+=`<div class="ev-row cine-evrow">
+      <div class="ev-when">${s0!=null?`<span class="ev-time">${clockLabel(s0)}</span>`:""}${e0!=null?`<span class="cine-until">until ${clockLabel(e0)}</span>`:""}</div>
+      <div class="ev-main"><div class="ev-name">${esc(d.title||f.title)}</div>${info?`<div class="cine-info">${esc(info)}</div>`:""}${(f.blurb||d.overview)?`<div class="ev-desc">${esc(f.blurb||d.overview)}</div>`:""}</div>
+      <div class="ev-side">${d.poster?`<img class="cine-rposter" src="${esc(d.poster)}" alt="">`:""}</div>
+    </div>`;
+  });
+  if(films.some(is666)) h+=`<div class="cine-between">Horror series &amp; music videos on Channel 666 between the films</div>`;
+  const html=h+`</div></section></div>`; wrap.innerHTML=html;
+  const fit=()=>{ if(!wrap.querySelector(".cine-ev")) return; wrap.innerHTML=html; const list=wrap.querySelector(".ev-list"); if(!list) return; let g=40;
+    const hero=wrap.querySelector(".cine-hero"), desc=hero&&hero.querySelector(".ev-hero-desc"), sec=wrap.querySelector(".t-gigs");
+    if(desc&&sec){ let fs=parseFloat(getComputedStyle(desc).fontSize), k=30; const maxH=sec.clientHeight*0.6;
+      while(hero.offsetHeight>maxH && fs>12 && k--){ fs*=0.94; desc.style.fontSize=fs+"px"; } }
+    // each row: the whole plot, text shrinks until the row is no taller than its poster
+    list.querySelectorAll(".cine-evrow").forEach(row=>{ const dd=row.querySelector(".ev-desc"), im=row.querySelector(".cine-rposter"); if(!dd) return;
+      const pad=parseFloat(getComputedStyle(row).paddingTop)*2+2, cap=Math.max(im?im.offsetHeight:0, 90)+pad;
+      let fs=parseFloat(getComputedStyle(dd).fontSize), k=30; while(row.offsetHeight>cap && fs>11 && k--){ fs*=0.93; dd.style.fontSize=fs+"px"; } });
+    while(list.scrollHeight>list.clientHeight+1 && g--){ const rows=list.querySelectorAll(".ev-row"); if(!rows.length) break; rows[rows.length-1].remove(); }
+    list.querySelectorAll(".ev-day").forEach(x=>{ const n=x.nextElementSibling; if(!n||!n.classList.contains("ev-row")) x.remove(); }); };
+  requestAnimationFrame(()=>requestAnimationFrame(fit)); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>requestAnimationFrame(fit));
 }
 
 /* Build the cocktails + shooters strip for the bottom of the cinema board. */
@@ -2974,7 +3073,8 @@ async function renderCinema(now, validDate){
   const wrap=document.getElementById("rooms");
   if(!validDate){ wrap.innerHTML=cinemaMsg("Choose a date to see tonight's film."); state._cinemaSig=""; return; }
   const films=await buildUpcomingCinema(now, 4);
-  const sig="cine|"+isoDate(now)+"|"+films.map(f=>f._date+f.title+f.time).join(",");
+  const sig="cine|"+isoDate(now)+"|"+films.map(f=>f._date+f.title+f.time+(is666(f)&&live666(f,now)?"L":"")).join(",");
+  if(films.length && !IS_LANDSCAPE){ document.body.classList.add("lay-tonight"); const tt=document.getElementById("title"); if(tt) tt.textContent="Cinema"; }
   if(sig===state._cinemaSig && wrap.querySelector(".cinema")) return; // don't restart the reel each minute
   state._cinemaSig=sig;
   state._cinemaEmpty=!films.length;
@@ -2982,7 +3082,9 @@ async function renderCinema(now, validDate){
     document.body.classList.toggle("hire-on",hire);
     if(hire) document.getElementById("title").innerHTML=CONFIG.HIRE_TITLE; else document.getElementById("title").textContent=MODES.cinema.title;
     document.getElementById("eyebrow").textContent=hire?CONFIG.HIRE_EYEBROW:MODES.cinema.eyebrow; }
-  if(!films.length){ renderCinemaPromo(wrap); return; }
+  if(!films.length){ document.body.classList.remove("lay-tonight"); renderCinemaPromo(wrap); return; }
+  if(!IS_LANDSCAPE){ renderCinemaEv(wrap, films, now); return; }
+  document.body.classList.remove("lay-tonight");
 
   const film=films[0], data=film._tmdb||{};
   const runtimeTxt=data.runtime?`${Math.floor(data.runtime/60)}h ${data.runtime%60}m`:"";
@@ -3205,7 +3307,7 @@ async function renderTonight(now, validDate){
   container.appendChild(csec);
   wrap.appendChild(container);
 
-  const films=await buildCinemaTonight(now);
+  const films=(await buildCinemaTonight(now)).filter(f=>!is666(f));   // Channel 666 films live on the Cinema page
   setTitle();
 
   // No film tonight → drop the cinema panel and let the gig list fill the (portrait) screen
@@ -3534,10 +3636,12 @@ const SHOW = (function(){
   let seq = (params.get("boards")||"").split(",").map(s=>s.trim()).filter(Boolean)
     .map(tok=>{ const [k,s]=tok.split(":"); const n=parseFloat(s); if(!isNaN(n)&&n>0) perSecs[k.trim()]=n; return k.trim(); })
     .filter(k=> k in MODES);
-  if(!seq.length) seq = ["normal","cinema","prices"];
+  if(!seq.length) seq = ["normal","cinema","hire","prices"];
+  // older bar-screen links list boards without the new private-hire page: slot it in after the cinema
+  else if(!IS_LANDSCAPE && seq.includes("cinema") && !seq.includes("hire")) seq.splice(seq.indexOf("cinema")+1, 0, "hire");
   const u = parseFloat(params.get("secs"));
   const uniform = (!isNaN(u) && u>0) ? u : null;   // a global ?secs= wins over per-board
-  const DEF = { fringe:22, normal:18, gigs:18, cinema:20, prices:14 };  // per-board defaults
+  const DEF = { fringe:22, normal:18, gigs:18, cinema:20, hire:16, prices:14 };  // per-board defaults
   // Default to random horror transitions. Use ?fx=1..10 to force one style, or ?fx=0 for random.
   const fxVal = params.has("fx") ? parseInt(params.get("fx"), 10) : 0;
   return { on, seq, idx:0, timer:null, paused:false, fx:Number.isFinite(fxVal) ? fxVal : 0,
@@ -3677,6 +3781,8 @@ function applyFX(n,modeKey){
 function slideshowStep(){
   if(SHOW.paused || drawer.classList.contains("open")){ SHOW.timer=setTimeout(slideshowStep, 2000); return; }
   SHOW.idx=(SHOW.idx+1)%SHOW.seq.length;
+  // no films on the cinema page means it already showed the private-hire adverts, so skip the hire page
+  if(SHOW.seq[SHOW.idx]==="hire" && state._cinemaEmpty && SHOW.seq.length>1) SHOW.idx=(SHOW.idx+1)%SHOW.seq.length;
   const k=SHOW.seq[SHOW.idx];
   const totalMs=applyFX(currentFX(), k);
   SHOW.timer=setTimeout(slideshowStep, SHOW.secsFor(k)*1000 + totalMs);
