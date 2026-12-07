@@ -3314,7 +3314,7 @@ async function renderTonight(now, validDate){
   container.appendChild(csec);
   wrap.appendChild(container);
 
-  const films=(await buildCinemaTonight(now)).filter(f=>!is666(f));   // Channel 666 films live on the Cinema page
+  const films=[];   // Edd 7 Dec: films stay off the Events page; they're all on the Cinema page
   setTitle();
 
   // No film tonight → drop the cinema panel and let the gig list fill the (portrait) screen
