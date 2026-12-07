@@ -1734,6 +1734,9 @@ body.phone .ev-hero-name{font-size:clamp(28px,9vw,44px)}
 body.phone .ev-hero-time{font-size:clamp(26px,8vw,38px)}
 body.phone .ev-hero-desc{font-size:16px;-webkit-line-clamp:unset;display:block;max-height:none;overflow:visible}
 body.phone .ev-row{grid-template-columns:96px 1fr;gap:12px;padding:12px 12px}
+body.phone .ev-hero .cine-hp{position:static;transform:none;display:block;width:min(150px,42vw);margin:14px auto 4px}
+body.phone .cine-wposter{display:block;width:100%;max-width:96px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;border:1px solid var(--rule);margin-top:8px}
+body.phone .ev-row.k-cinema{align-items:start}
 body.phone .ev-name{font-size:clamp(21px,6.2vw,28px);-webkit-line-clamp:3}
 body.phone .ev-time{font-size:clamp(20px,6vw,26px)}
 body.phone .ev-desc{font-size:15px;-webkit-line-clamp:unset;display:block;max-height:none;overflow:visible}
@@ -3162,11 +3165,11 @@ async function renderTonight(now, validDate){
       <div class="ev-hero-top"><span class="ev-hero-tag"><i class="dot"></i>${esc(hTag)}</span></div>
       <div class="ev-hero-name">${esc(hero.title)}</div>
       <div class="ev-hero-meta">${hTime?`<span class="ev-hero-time">${esc(hTime)}</span>`:""}<span class="ev-hero-tags"><span class="ev-chip ${evKind(hero.genre)}">${esc(hero.genre||"Live")}</span>${hero.price?`<span class="ev-price${hero.price==="Free"?" free":""}">${esc(hero.price)}${hero.newFmt?"":" on the door"}</span>`:""}</span></div>
+      ${hero.poster?`<img class="cine-hp" src="${esc(hero.poster)}" alt="">`:""}
       ${evDesc(hero)?`<div class="ev-hero-desc">${esc(evDesc(hero))}</div>`:""}
       ${hero.bands?`<div class="ev-bands">${esc(hero.bands)}</div>`:""}
       ${hero.web?`<a class="ev-link" href="${esc(hero.web)}" target="_blank" rel="noopener">More info ›</a>`:""}
       ${hero.web&&qrHTML(hero.web)?`<div class="ev-qr">${qrHTML(hero.web)}</div>`:""}
-      ${hero.poster?`<img class="cine-hp" src="${esc(hero.poster)}" alt="">`:""}
     </article><div class="ev-list">`;
     let last=hero.dkey;
     rest.forEach((g,ri)=>{
@@ -3174,9 +3177,9 @@ async function renderTonight(now, validDate){
       else if(last===hero.dkey && !h.includes('class="ev-day"') && g.dkey===todayKey){ h+=`<div class="ev-day">Later tonight</div>`; }
       const tm=g.noTime?"":g.startLabel;
       h+=`<div data-i="${ri+1}" class="ev-row${evIsLive(g)?" live":""} ${evKind(g.genre)}">
-        <div class="ev-when">${tm?`<span class="ev-time">${esc(tm)}</span>`:""}${g.endLabel?`<span class="cine-until">until ${esc(g.endLabel)}</span>`:""}<span class="ev-chip ${evKind(g.genre)}">${esc(g.genre||"Live")}</span>${g.price?`<span class="ev-price${g.price==="Free"?" free":""}">${esc(g.price)}</span>`:""}</div>
+        <div class="ev-when">${tm?`<span class="ev-time">${esc(tm)}</span>`:""}${g.endLabel?`<span class="cine-until">until ${esc(g.endLabel)}</span>`:""}<span class="ev-chip ${evKind(g.genre)}">${esc(g.genre||"Live")}</span>${g.price?`<span class="ev-price${g.price==="Free"?" free":""}">${esc(g.price)}</span>`:""}${g.poster?`<img class="cine-wposter" src="${esc(g.poster)}" alt="">`:""}</div>
         <div class="ev-main"><div class="ev-name">${esc(g.title)}</div>${g.info?`<div class="cine-info">${esc(g.info)}</div>`:""}${evDesc(g)?`<div class="ev-desc">${esc(evDesc(g))}</div>`:""}${g.bands?`<div class="ev-bands">${esc(g.bands)}</div>`:""}${g.web?`<a class="ev-link" href="${esc(g.web)}" target="_blank" rel="noopener">More info ›</a>`:""}</div>
-        ${g.web&&qrHTML(g.web)?`<div class="ev-side"><div class="ev-qr">${qrHTML(g.web)}</div></div>`:""}${g.poster?`<div class="ev-side"><img class="cine-rposter" src="${esc(g.poster)}" alt=""></div>`:""}
+        ${g.web&&qrHTML(g.web)?`<div class="ev-side"><div class="ev-qr">${qrHTML(g.web)}</div></div>`:""}
       </div>`;
     });
     return h+`</div>`;
