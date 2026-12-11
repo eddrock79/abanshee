@@ -23,7 +23,7 @@
     ['orders', '🛒', 'Stock', NAS + ':' + dashPort + '/orders.html'],
     ['refusals', '🚫', 'Toilets & refusals', site + '/refusals/'],
     ['dash', '📊', 'Dashboard', NAS + ':' + dashPort + '/']
-  ];
+  ].filter(Boolean);
   var DASH = NAS + ':' + dashPort;
   var TRAIN = site + '/training/';   // 4 Dec 2026: one Training page (alcohol sales, health and safety, staff courses, iPad walk-through)
   var MORE = [
@@ -32,11 +32,13 @@
     ['Health and safety', DASH + '/hs.html'], ['Lost property', site + '/lost-property/'], ['Cocktails', site + '/cocktails/'],
     P === 'br' ? ['Drinks menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'] : ['Drinks menu', 'https://menu.hauntedpubs.co.uk/?bansheestaff='],
     P === 'bl' ? ['Calendar', DASH + '/events.html'] : null, ['Holidays', DASH + '/holidays.html'],
+    P === 'bl' ? ['Cinema 666', 'http://100.95.178.116:8410/'] : null, ['Jukebox', NAS + ':8114/board/jukebox-' + P + '.html'],   // 5 Dec 2026: Jukebox = add / block (duty manager code or jukebox PIN)   // 5 Dec 2026: Banshee horror channel
     ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ["Who's who", site + '/staff/']   /* 4 Dec 2026: staff list + other names, kept at each pub */, ['Entertainment invoices', DASH + '/entertainment.html'], ['Lighting', DASH + '/lights.html'],
     P === 'br' ? ['QLC+', DASH + '/qlc.html'] : null, P === 'br' ? ['Sound desk', 'http://192.168.0.24'] : null,
     ['Trello board', P === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca']
   ].filter(Boolean);
-  var cur = port === '8114' || /start-b[lr]\.html/.test(path) ? 'hub'
+  var cur = /jukebox-bl\.html/.test(path) ? 'jukebox'
+    : port === '8114' || /start-b[lr]\.html/.test(path) ? 'hub'
     : /orders/.test(path) ? 'orders'
     : /\/refusals\//.test(path) ? 'refusals'
     : /hauntedpubs\.co\.uk$/.test(h) ? 'check'
@@ -80,7 +82,7 @@
     '.hpmore-in a,.hpmore-in button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:68px;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:#1b1b22;color:#fff;font:700 17px/1.2 ' + F + ';text-decoration:none;cursor:pointer}' +
     '.hpmore-in a:active{background:' + acc + ';color:#111}.hpmore-in button{background:none;color:#bbb}' +
     '.hptop-in>a.hplogo img{height:54px!important;width:auto!important;max-width:170px!important;border-radius:6px!important;display:block!important}' +
-    'nav.hpnav{flex:1 1 auto!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px!important;margin:0!important;padding:0!important;box-sizing:border-box!important}' +
+    'nav.hpnav{flex:1 1 auto!important;display:grid!important;grid-template-columns:repeat(' + L.length + ',minmax(0,1fr))!important;gap:8px!important;margin:0!important;padding:0!important;box-sizing:border-box!important}' +
     'nav.hpnav a{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;height:52px!important;padding:0 8px!important;box-sizing:border-box!important;margin:0!important;' +
     'border-radius:12px!important;border:1px solid rgba(255,255,255,.2)!important;background:#1b1b22!important;color:#fff!important;' +
     'font:700 16px/1 ' + F + '!important;letter-spacing:0!important;text-transform:none!important;text-decoration:none!important;text-align:center!important;white-space:nowrap!important;box-shadow:none!important}' +
@@ -133,7 +135,7 @@
     '@media print{header.hptop,html body .hpsub{display:none!important}}';
   // which main button to light up for a given address
   function keyOf(u) {
-    return /\/refusals\//.test(u) ? 'refusals' : /orders/.test(u) ? 'orders' : /hauntedpubs\.co\.uk/.test(u) ? 'check'
+    return /jukebox-bl\.html/.test(u) ? 'jukebox' : /\/refusals\//.test(u) ? 'refusals' : /orders/.test(u) ? 'orders' : /hauntedpubs\.co\.uk/.test(u) ? 'check'
       : /:810[0-3]\b/.test(u) ? 'dash' : /:8114\b|start-b[lr]\.html/.test(u) ? 'hub' : '';
   }
   function mark() {
@@ -396,5 +398,18 @@
     new MutationObserver(mark).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('hashchange', mark); mark();
   }
+  // 8 Dec 2026: Cinema 666 planner - in the Banshee open it on the pub network (192.168.0.7) when that answers,
+  // otherwise over Tailscale as before (pub iPads can't reach the Banshee NAS over Tailscale)
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href^="http://100.95.178.116:8410"]');
+    if (!a || e.defaultPrevented || location.protocol !== 'http:' || !window.fetch) return;
+    e.preventDefault();
+    var tail = a.getAttribute('href').slice('http://100.95.178.116:8410'.length), done = false;
+    function to(host) { if (!done) { done = true; location.href = 'http://' + host + ':8410' + tail; } }
+    var c = window.AbortController ? new AbortController() : null;
+    setTimeout(function () { if (c) c.abort(); to('100.95.178.116'); }, 1500);
+    fetch('http://192.168.0.7:8410/api/lock', { mode: 'no-cors', cache: 'no-store', signal: c ? c.signal : undefined })
+      .then(function () { to('192.168.0.7'); }, function () { to('100.95.178.116'); });
+  }, true);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
