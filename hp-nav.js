@@ -22,7 +22,8 @@
     ['check', '✓', 'Checklists', site + '/home/'],
     ['orders', '🛒', 'Stock', NAS + ':' + dashPort + '/orders.html'],
     ['refusals', '🚫', 'Toilets & refusals', site + '/refusals/'],
-    ['dash', '📊', 'Dashboard', NAS + ':' + dashPort + '/']
+    ['dash', '📊', 'Dashboard', NAS + ':' + dashPort + '/'],
+    P === 'bl' ? ['cctv', '📺', 'CCTV Top Bar', 'http://100.95.178.116:8130/'] : null   // 14 Dec 2026: which bars are open = no CCTV pop-up on the Top Bar screen (Banshee NAS)
   ].filter(Boolean);
   var DASH = NAS + ':' + dashPort;
   var TRAIN = site + '/training/';   // 4 Dec 2026: one Training page (alcohol sales, health and safety, staff courses, iPad walk-through)
@@ -38,6 +39,7 @@
     ['Trello board', P === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca']
   ].filter(Boolean);
   var cur = /jukebox-bl\.html/.test(path) ? 'jukebox'
+    : port === '8130' ? 'cctv'
     : port === '8114' || /start-b[lr]\.html/.test(path) ? 'hub'
     : /orders/.test(path) ? 'orders'
     : /\/refusals\//.test(path) ? 'refusals'
@@ -135,7 +137,7 @@
     '@media print{header.hptop,html body .hpsub{display:none!important}}';
   // which main button to light up for a given address
   function keyOf(u) {
-    return /jukebox-bl\.html/.test(u) ? 'jukebox' : /\/refusals\//.test(u) ? 'refusals' : /orders/.test(u) ? 'orders' : /hauntedpubs\.co\.uk/.test(u) ? 'check'
+    return /jukebox-bl\.html/.test(u) ? 'jukebox' : /:8130\b/.test(u) ? 'cctv' : /\/refusals\//.test(u) ? 'refusals' : /orders/.test(u) ? 'orders' : /hauntedpubs\.co\.uk/.test(u) ? 'check'
       : /:810[0-3]\b/.test(u) ? 'dash' : /:8114\b|start-b[lr]\.html/.test(u) ? 'hub' : '';
   }
   function mark() {
@@ -401,14 +403,15 @@
   // 8 Dec 2026: Cinema 666 planner - in the Banshee open it on the pub network (192.168.0.7) when that answers,
   // otherwise over Tailscale as before (pub iPads can't reach the Banshee NAS over Tailscale)
   document.addEventListener('click', function (e) {
-    var a = e.target && e.target.closest && e.target.closest('a[href^="http://100.95.178.116:8410"]');
+    var a = e.target && e.target.closest && e.target.closest('a[href^="http://100.95.178.116:8410"],a[href^="http://100.95.178.116:8130"]');
     if (!a || e.defaultPrevented || location.protocol !== 'http:' || !window.fetch) return;
     e.preventDefault();
-    var tail = a.getAttribute('href').slice('http://100.95.178.116:8410'.length), done = false;
-    function to(host) { if (!done) { done = true; location.href = 'http://' + host + ':8410' + tail; } }
+    var pt = /:8130/.test(a.getAttribute('href')) ? '8130' : '8410', tw = a.target === '_top' ? window.top : window;
+    var tail = a.getAttribute('href').slice(('http://100.95.178.116:' + pt).length), done = false;
+    function to(host) { if (!done) { done = true; tw.location.href = 'http://' + host + ':' + pt + tail; } }
     var c = window.AbortController ? new AbortController() : null;
     setTimeout(function () { if (c) c.abort(); to('100.95.178.116'); }, 1500);
-    fetch('http://192.168.0.7:8410/api/lock', { mode: 'no-cors', cache: 'no-store', signal: c ? c.signal : undefined })
+    fetch(pt === '8130' ? 'http://192.168.0.7:8130/' : 'http://192.168.0.7:8410/api/lock', { mode: 'no-cors', cache: 'no-store', signal: c ? c.signal : undefined })
       .then(function () { to('192.168.0.7'); }, function () { to('100.95.178.116'); });
   }, true);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
