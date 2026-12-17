@@ -260,7 +260,7 @@ async function tcLoad(){
     SERVER_CHECKS=TC.checks.slice();rfCachePut('tc',{areas:TC.areas,every:TC.every,hours:TC.hours,checks:TC.checks.slice(-300)});qDedupe();TC.checks=TC.checks.concat(qLocal('check'));}catch(e){}
   tcDraw();}
 function tcDraw(){const open=tcOpen(),hh=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-  document.getElementById('tc-when').textContent=(open?'Open now: check each toilet every '+TC.every+' minutes':'Outside check hours')+' ('+hh(TC.hours[0])+' to '+hh(TC.hours[1])+'). Tap a toilet once it\'s checked and OK. Points: 1 a check, 2 for reporting a problem, 3 for fixing it.';
+  document.getElementById('tc-when').textContent=(open?'Open now: check each toilet every '+TC.every+' minutes':'Outside check hours')+' ('+hh(TC.hours[0])+' to '+hh(TC.hours[1])+'). Tap a toilet once it\'s checked and OK.';
   let due=0;
   document.getElementById('tc-grid').innerHTML=TC.areas.map((a,i)=>{const c=tcLast(a),m=tcMins(c),late=open&&(m==null||m>TC.every),prob=c&&c.Result==='Fault'&&m!=null&&m<=TC.every;
     if(late)due++;const cls=late?'due':prob?'prob':(m!=null&&m<=TC.every?'ok':'');
