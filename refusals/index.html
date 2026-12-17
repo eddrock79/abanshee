@@ -294,7 +294,7 @@ async function tcSaveProblem(){const picked=[...document.querySelectorAll('.tc-i
 function tcFixT(c){const L=String(c['Logged at']||'');if(L.length<=10&&c.Date){const t=new Date(String(c.Date).slice(0,10)+'T'+String(c.Time||'00:00').slice(0,5));if(!isNaN(t))c['Logged at']=t.toISOString();}return c;}   // the sheet sends Logged at without a time
 function tcFixedBy(c){const k=String(c.Date)+' '+(c.Time||'');return TC.checks.find(x=>x!==c&&x.Item===c.Item&&/^fixed/i.test(String(x.Notes||''))&&(String(x.Date)+' '+(x.Time||''))>=k);}
 function tcFix(i){if(!rfWho){tcToast('Tap your name first',true);return;}const c=TC.checks[i];if(!c)return;
-  tcPost(c.Item,false,'Fixed: '+(c.Notes||'problem'));tcToast('✓ '+c.Item+' fixed. +3 points');}
+  tcPost(c.Item,false,'Fixed: '+(c.Notes||'problem'));tcToast('✓ '+c.Item+' fixed');}
 setInterval(()=>{if(document.getElementById('pane-toilets').classList.contains('on'))tcDraw();},60000);   // keep the "min ago" fresh
 setInterval(tcLoad,5*60000);                                                                             // and pick up checks made on other tablets
 function start(){drawReasons();loadStaff();qBadge();Promise.all([loadRows(),tcLoad()]).then(qFlush,qFlush);if(location.hash==='#refusals')tcTab('refusals');}
