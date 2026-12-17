@@ -819,12 +819,13 @@ async function loadStaff(){const L=window.HPStaff?await HPStaff.load(pub()):null
   STAFF=withAlwaysStaff(STAFF);
   WHO=rfWhoLoad();drawAll();}
 whoWatch(n=>{WHO=n;drawAll();});
+function ckFixT(c){const L=String(c['Logged at']||'');if(L.length<=10&&c.Date){const t=new Date(String(c.Date).slice(0,10)+'T'+String(c.Time||'00:00').slice(0,5));if(!isNaN(t))c['Logged at']=t.toISOString();}return c;}   // the sheet sends Logged at without a time (17 Dec 2026)
 async function loadData(){let cached=null;try{cached=JSON.parse(localStorage.getItem(CCK())||'null');}catch(e){}
-  if(cached&&cached.d&&cached.d.Checks&&Date.now()-cached.at<7*864e5){D=cached.d;D.Checks=D.Checks.concat(cqLocal());SET={};(D.Settings||[]).forEach(s=>SET[s.Key]=String(s.Value||''));drawAll();}
+  if(cached&&cached.d&&cached.d.Checks&&Date.now()-cached.at<7*864e5){D=cached.d;D.Checks=D.Checks.map(ckFixT).concat(cqLocal());SET={};(D.Settings||[]).forEach(s=>SET[s.Key]=String(s.Value||''));drawAll();}
   try{const r=await fetch(COMPLIANCE_URL+'?action=compliance&pub='+pub()+'&t='+Date.now());const d=await r.json();
     if(!d.Checks){$('cp-setup').style.display='block';$('cp-setup').innerHTML='<b>One-time setup needed:</b> the compliance Google script needs updating before records can be saved here. (Paste in the new script, run <b>setupSheet</b>, then Deploy → Manage deployments → New version.)';return drawAll();}
     try{localStorage.setItem(CCK(),JSON.stringify({at:Date.now(),d:d}));}catch(e){}
-    D=d;D.Checks=D.Checks.concat(cqLocal());SET={};(d.Settings||[]).forEach(s=>SET[s.Key]=String(s.Value||''));drawAll();}
+    D=d;D.Checks=D.Checks.map(ckFixT).concat(cqLocal());SET={};(d.Settings||[]).forEach(s=>SET[s.Key]=String(s.Value||''));drawAll();}
   catch(e){if(cached&&cached.d&&cached.d.Checks)return;$('cp-setup').style.display='block';$('cp-setup').textContent='Couldn’t reach the compliance sheet. Check the connection and refresh.';drawAll();}}
 function start(){MGR=!!(window.BLAuth&&BLAuth.isManager&&BLAuth.isManager());document.body.classList.toggle('is-mgr',MGR);
   try{TAB=sessionStorage.getItem('cp_tab')||'overview'}catch(e){}if(/[?&]tab=(\w+)/.test(location.search))TAB=location.search.match(/[?&]tab=(\w+)/)[1];

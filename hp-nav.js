@@ -200,7 +200,7 @@
     var n = new Date(), tm = n.getHours() * 60 + n.getMinutes(), open = h0 <= h1 ? (tm >= h0 && tm < h1) : (tm >= h0 || tm < h1);
     if (open) {
       var late = areas.filter(function (ar) {
-        var last = (d.Checks || []).filter(function (c) { return c.Type === 'toilet' && c.Item === ar; }).map(function (c) { return c['Logged at'] ? new Date(c['Logged at']).getTime() : 0; }).sort().pop();
+        var last = (d.Checks || []).filter(function (c) { return c.Type === 'toilet' && c.Item === ar; }).map(function (c) { var L = String(c['Logged at'] || ''); return new Date(L.length > 10 ? L : String(c.Date).slice(0, 10) + 'T' + String(c.Time || '00:00').slice(0, 5)).getTime() || 0; }).sort().pop();
         return !last || (Date.now() - last) / 60000 > every + 15;
       });
       if (late.length) out.push(['🚻 Toilet check: ' + late.length + ' due', site + '/refusals/']);

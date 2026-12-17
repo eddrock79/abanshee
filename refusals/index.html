@@ -28,7 +28,7 @@
   .rf-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
   .rf-card h3{margin:0 0 10px;font-size:18px}
   .rf-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}.rf-row:last-child{border-bottom:0}
-  .rf-row b{min-width:52px}.rf-row small{color:var(--muted);display:block}
+  .rf-row b{min-width:52px}.rf-row small{color:var(--muted);display:block}.tc-fix{margin-top:8px;font:inherit;font-weight:700;font-size:15px;padding:9px 16px;border-radius:10px;border:1px solid #7ad38a;background:rgba(122,211,138,.12);color:#7ad38a;cursor:pointer}.rf-row small.tc-fixed{color:#7ad38a;font-weight:600}
   .rf-count{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)}
   .rf-empty{color:var(--muted)}
   .rf-tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -256,11 +256,11 @@ async function tcLoad(){
     const areas=(set.toilet_areas||'').split('\n').map(x=>x.trim()).filter(Boolean);if(areas.length)TC.areas=areas;
     const ev=parseInt(set.toilet_every||'60',10);if(ev>=15)TC.every=ev;
     const hm=String(set.toilet_hours||'16:00-03:00').match(/(\d{1,2}):?(\d{2})?\s*-\s*(\d{1,2}):?(\d{2})?/);if(hm)TC.hours=[+hm[1]*60+(+hm[2]||0),+hm[3]*60+(+hm[4]||0)];
-    TC.checks=(d.Checks||[]).filter(c=>c.Type==='toilet');tcLoaded=true;
+    TC.checks=(d.Checks||[]).filter(c=>c.Type==='toilet').map(tcFixT);tcLoaded=true;
     SERVER_CHECKS=TC.checks.slice();rfCachePut('tc',{areas:TC.areas,every:TC.every,hours:TC.hours,checks:TC.checks.slice(-300)});qDedupe();TC.checks=TC.checks.concat(qLocal('check'));}catch(e){}
   tcDraw();}
 function tcDraw(){const open=tcOpen(),hh=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-  document.getElementById('tc-when').textContent=(open?'Open now: check each toilet every '+TC.every+' minutes':'Outside check hours')+' ('+hh(TC.hours[0])+' to '+hh(TC.hours[1])+'). Tap a toilet once it\'s checked and OK.';
+  document.getElementById('tc-when').textContent=(open?'Open now: check each toilet every '+TC.every+' minutes':'Outside check hours')+' ('+hh(TC.hours[0])+' to '+hh(TC.hours[1])+'). Tap a toilet once it\'s checked and OK. Points: 1 a check, 2 for reporting a problem, 3 for fixing it.';
   let due=0;
   document.getElementById('tc-grid').innerHTML=TC.areas.map((a,i)=>{const c=tcLast(a),m=tcMins(c),late=open&&(m==null||m>TC.every),prob=c&&c.Result==='Fault'&&m!=null&&m<=TC.every;
     if(late)due++;const cls=late?'due':prob?'prob':(m!=null&&m<=TC.every?'ok':'');
@@ -273,7 +273,7 @@ function tcDraw(){const open=tcOpen(),hh=n=>String(Math.floor(n/60)%24).padStart
     .sort((x,y)=>String(y['Logged at']).localeCompare(String(x['Logged at'])));
   document.getElementById('tc-today').innerHTML=tonight.length?tonight.slice(0,40).map(c=>`<div class="rf-row"><b>${esc(c.Time||'')}</b><div>${esc(c.Item)} ${c.pending?'⏳':c.Result==='Fault'?'⚠':'✓'}<small>${esc(c.By||'')}${c.Notes?' · '+esc(c.Notes):''}</small></div></div>`).join(''):'<span class="rf-empty">No checks yet tonight.</span>';
   const pr=tonight.filter(c=>c.Result==='Fault');
-  document.getElementById('tc-probs').innerHTML=pr.length?pr.map(c=>`<div class="rf-row"><b>${esc(c.Time||'')}</b><div>${esc(c.Item)}<small>${esc(c.Notes||'')} · ${esc(c.By||'')}</small></div></div>`).join(''):'<span class="rf-empty">None</span>';}
+  document.getElementById('tc-probs').innerHTML=pr.length?pr.map(c=>{const f=tcFixedBy(c);return `<div class="rf-row"><b>${esc(c.Time||'')}</b><div>${esc(c.Item)}<small>${esc(c.Notes||'')} · ${esc(c.By||'')}</small>${f?'<small class="tc-fixed">✓ Fixed by '+esc(f.By||'')+(f.Time?' at '+esc(f.Time):'')+'</small>':'<button type="button" class="tc-fix" onclick="tcFix('+TC.checks.indexOf(c)+')">Fixed it</button>'}</div></div>`;}).join(''):'<span class="rf-empty">None</span>';}
 async function tcPost(area,fault,notes){
   const now=new Date(),local={Type:'toilet',Item:area,Result:fault?'Fault':'Pass',Notes:notes||'',By:rfWho,Date:today(),Time:now.toTimeString().slice(0,5),'Logged at':now.toISOString()};
   const it=qAdd('check',{action:'check',pub:pub(),type:'toilet',item:area,result:local.Result,notes:local.Notes,by:local.By},local);
@@ -291,6 +291,10 @@ async function tcSaveProblem(){const picked=[...document.querySelectorAll('.tc-i
   if(!picked.length&&!note){tcToast('Tap what\'s wrong first',true);return;}
   const notes=picked.join(', ')+(note?(picked.length?'. ':'')+note:'');tcClose();const area=tcArea;
   tcPost(area,true,notes);tcToast('Problem saved: '+area);}
+function tcFixT(c){const L=String(c['Logged at']||'');if(L.length<=10&&c.Date){const t=new Date(String(c.Date).slice(0,10)+'T'+String(c.Time||'00:00').slice(0,5));if(!isNaN(t))c['Logged at']=t.toISOString();}return c;}   // the sheet sends Logged at without a time
+function tcFixedBy(c){const k=String(c.Date)+' '+(c.Time||'');return TC.checks.find(x=>x!==c&&x.Item===c.Item&&/^fixed/i.test(String(x.Notes||''))&&(String(x.Date)+' '+(x.Time||''))>=k);}
+function tcFix(i){if(!rfWho){tcToast('Tap your name first',true);return;}const c=TC.checks[i];if(!c)return;
+  tcPost(c.Item,false,'Fixed: '+(c.Notes||'problem'));tcToast('✓ '+c.Item+' fixed. +3 points');}
 setInterval(()=>{if(document.getElementById('pane-toilets').classList.contains('on'))tcDraw();},60000);   // keep the "min ago" fresh
 setInterval(tcLoad,5*60000);                                                                             // and pick up checks made on other tablets
 function start(){drawReasons();loadStaff();qBadge();Promise.all([loadRows(),tcLoad()]).then(qFlush,qFlush);if(location.hash==='#refusals')tcTab('refusals');}
