@@ -33,7 +33,8 @@
     ['Health and safety', DASH + '/hs.html'], ['Lost property', site + '/lost-property/'], ['Cocktails', site + '/cocktails/'],
     P === 'br' ? ['Drinks menu', 'https://menubr.hauntedpubs.co.uk/?menu_access=active'] : ['Drinks menu', 'https://menu.hauntedpubs.co.uk/?bansheestaff='],
     P === 'bl' ? ['Calendar', DASH + '/events.html'] : null, ['Holidays', DASH + '/holidays.html'],
-    P === 'bl' ? ['Cinema 666', 'http://100.95.178.116:8410/'] : null, ['Jukebox', NAS + ':8114/board/jukebox-' + P + '.html'],   // 5 Dec 2026: Jukebox = add / block (duty manager code or jukebox PIN)   // 5 Dec 2026: Banshee horror channel
+    P === 'bl' ? ['Cinema 666', 'http://100.95.178.116:8410/'] : null, ['Jukebox', NAS + ':8114/board/jukebox-' + P + '.html'], ['Merch', NAS + ':8114/board/merch-staff.html?venue=' + P],   // 18 Dec 2026: sell merch
+      // 5 Dec 2026: Jukebox = add / block (duty manager code or jukebox PIN)   // 5 Dec 2026: Banshee horror channel
     ['Questions', DASH + '/questions.html'], ['Ideas', DASH + '/ideas.html'], ["Who's who", site + '/staff/']   /* 4 Dec 2026: staff list + other names, kept at each pub */, ['Entertainment invoices', DASH + '/entertainment.html'], ['Lighting', DASH + '/lights.html'],
     P === 'br' ? ['QLC+', DASH + '/qlc.html'] : null, P === 'br' ? ['Sound desk', 'http://192.168.0.24'] : null,
     ['Trello board', P === 'br' ? 'https://trello.com/b/54a2a08e20dbba377fdd5498' : 'https://trello.com/b/54a2a0781d8c930f0225a1ca']
