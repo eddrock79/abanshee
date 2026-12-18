@@ -2668,7 +2668,13 @@ async function tmdbLookup(title,year){
     if(!CONFIG.TMDB_KEY) throw new Error("no TMDB key");
     const sUrl=`https://api.themoviedb.org/3/search/movie?api_key=${CONFIG.TMDB_KEY}&query=${encodeURIComponent(title)}`+(year?`&year=${encodeURIComponent(year)}`:"");
     const sj=await (await fetch(sUrl)).json();
-    const hit=(sj.results||[])[0];
+    // Prefer an exact title match (most-voted first) over TMDB's top result, so a
+    // short title like "Rings" isn't swallowed by "The Lord of the Rings".
+    const norm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+    const res=sj.results||[];
+    const exact=res.filter(r=>norm(r.title)===norm(title)||norm(r.original_title)===norm(title))
+                   .sort((a,b)=>(b.vote_count||0)-(a.vote_count||0));
+    const hit=exact[0]||res[0];
     if(hit){
       out.found=true; out.title=hit.title||title;
       out.overview=hit.overview||"";
