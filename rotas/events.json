@@ -1,71 +1,6 @@
 {
-  "generated": "2026-12-14T08:00:14",
+  "generated": "2026-12-21T08:00:15",
   "events": [
-    {
-      "date": "2026-12-14",
-      "room": "Cinema",
-      "what": "Edinburgh B-Team"
-    },
-    {
-      "date": "2026-12-15",
-      "room": "Chamber Room",
-      "what": "Gig + Karaoke"
-    },
-    {
-      "date": "2026-12-15",
-      "room": "Cinema",
-      "what": "Booking"
-    },
-    {
-      "date": "2026-12-16",
-      "room": "Chamber Room",
-      "what": "Take the stage"
-    },
-    {
-      "date": "2026-12-16",
-      "room": "Cinema",
-      "what": "Booking"
-    },
-    {
-      "date": "2026-12-17",
-      "room": "Chamber Room",
-      "what": "Gig"
-    },
-    {
-      "date": "2026-12-17",
-      "room": "Cinema",
-      "what": "BRAW"
-    },
-    {
-      "date": "2026-12-18",
-      "room": "Chamber Room",
-      "what": "Gig + Dave"
-    },
-    {
-      "date": "2026-12-18",
-      "room": "Cinema",
-      "what": "Improv"
-    },
-    {
-      "date": "2026-12-19",
-      "room": "Chamber Room",
-      "what": "Gig + Germ"
-    },
-    {
-      "date": "2026-12-19",
-      "room": "Cinema",
-      "what": "EHF"
-    },
-    {
-      "date": "2026-12-20",
-      "room": "Chamber Room",
-      "what": "Gig (TBC) + Karaoke"
-    },
-    {
-      "date": "2026-12-20",
-      "room": "Cinema",
-      "what": "Booking"
-    },
     {
       "date": "2026-12-21",
       "room": "Cinema",
@@ -90,6 +25,61 @@
       "date": "2026-12-27",
       "room": "Chamber Room",
       "what": "Karaoke"
+    },
+    {
+      "date": "2027-01-04",
+      "room": "Cinema",
+      "what": "Edinburgh B-Team"
+    },
+    {
+      "date": "2027-01-04",
+      "room": "Other",
+      "what": "Stock Count"
+    },
+    {
+      "date": "2027-01-05",
+      "room": "Chamber Room",
+      "what": "Karaoke"
+    },
+    {
+      "date": "2027-01-06",
+      "room": "Chamber Room",
+      "what": "Take the stage"
+    },
+    {
+      "date": "2027-01-07",
+      "room": "Cinema",
+      "what": "Flesh market"
+    },
+    {
+      "date": "2027-01-08",
+      "room": "Chamber Room",
+      "what": "Show + Techno Twister"
+    },
+    {
+      "date": "2027-01-08",
+      "room": "Cinema",
+      "what": "Booking"
+    },
+    {
+      "date": "2027-01-09",
+      "room": "Chamber Room",
+      "what": "Tension"
+    },
+    {
+      "date": "2027-01-09",
+      "room": "Cinema",
+      "what": "Elaine Davidson"
+    },
+    {
+      "date": "2027-01-10",
+      "room": "Chamber Room",
+      "what": "Karaoke"
+    },
+    {
+      "date": "2027-01-10",
+      "room": "Cinema",
+      "what": "Booking"
     }
   ]
 }
