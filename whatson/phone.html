@@ -2314,7 +2314,7 @@ function buildEventsFromCalendar(rows, modeDef){
   const H=rows[hi].map(c=>(c||"").trim().toLowerCase());
   const col=name=>H.findIndex(h=>h===name);
   const ci={ cal:col("calendar name"), title:col("event title"), desc:col("description"),
-             sdate:col("start date"), stime:col("start time"), allday:col("all day") };
+             sdate:col("start date"), stime:col("start time"), allday:col("all day"), edate:col("end date") };
   const calMatch=modeDef.source.calMatch||/.*/;
   const out=[];
   for(let i=hi+1;i<rows.length;i++){
@@ -2334,9 +2334,15 @@ function buildEventsFromCalendar(rows, modeDef){
     // door time: a "Doors:" line in the notes wins; otherwise fall back to the event's own start time
     let door=parseDoorTime(plain);
     if(!door && !isAllDay) door=parseTimeCell(r[ci.stime]);
-    const y=d.y, mo=d.mo, day=d.day;
-    const dkey=`${y}-${String(mo).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
     const notes=parseGigNotes(plain);
+    // an all-day event over several days (e.g. CLOSED 24-26 Dec) shows on every one of its days; the end date is the day after
+    let nDays=1;
+    if(isAllDay && ci.edate>=0){ const e=parseDMY(r[ci.edate]);
+      if(e){ const n=Math.round((Date.UTC(e.y,e.mo-1,e.day)-Date.UTC(d.y,d.mo-1,d.day))/86400000); if(n>1) nDays=Math.min(n,31); } }
+    for(let k=0;k<nDays;k++){
+    const dd=new Date(Date.UTC(d.y,d.mo-1,d.day+k));
+    const y=dd.getUTCFullYear(), mo=dd.getUTCMonth()+1, day=dd.getUTCDate();
+    const dkey=`${y}-${String(mo).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
     out.push({
       roomKey: modeDef.rooms[0].key,
       title, genre:(normType(noteField(plain,"event ?type"))||guessType(title)), desc:notes.desc, bands:notes.bands, web:notes.web, newFmt:notes.newFmt, price:notes.price,
@@ -2345,6 +2351,7 @@ function buildEventsFromCalendar(rows, modeDef){
       noTime: !door, y, mo, day, dkey,
       onDate:(now)=> now.y===y && now.mo===mo && now.day===day,
     });
+    }
   }
   return out;
 }
