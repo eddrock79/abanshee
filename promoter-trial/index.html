@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Your night at The Banshee Labyrinth</title>
+<!-- 23 Dec 2026 TRIAL: the promoter's form. Opened from the private link in our email (?id&exp&sig&s).
+     Talks only to the trial Google script (s = its deployment id). Not linked from anywhere on the site. -->
+<link href="https://fonts.googleapis.com/css2?family=Bevan&family=Signika:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#04102c;--surface:#0b1a3d;--border:#22386b;--lime:#b7dc35;--red:#ff6b6b;--amber:#ffb547;--green:#5fd38a;--text:#eef1f8;--muted:#9aa6c4}
+  *{box-sizing:border-box}html,body{margin:0}
+  body{background:var(--bg);color:var(--text);font:17px/1.45 Signika,system-ui,sans-serif}
+  .w{max-width:640px;margin:0 auto;padding:18px 16px 80px}
+  .logo{display:block;max-width:150px;margin:0 auto 6px;border-radius:12px}
+  .v{color:var(--lime);letter-spacing:.18em;text-transform:uppercase;font-size:13px;font-weight:700;text-align:center}
+  h1{font:400 25px Bevan,serif;margin:10px 0 6px;text-align:center}h2{font:400 18px Bevan,serif;margin:26px 0 6px;color:var(--lime)}
+  .box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin:12px 0}
+  table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px solid var(--border);vertical-align:top}td:first-child{color:var(--muted);width:40%}
+  label{display:block;margin:14px 0 5px;font-weight:600}label .h{display:block;font-weight:400;color:var(--muted);font-size:14.5px}
+  input,select,textarea{width:100%;font:17px Signika,sans-serif;padding:11px 12px;border-radius:11px;border:1px solid var(--border);background:#071533;color:var(--text)}
+  textarea{min-height:90px}
+  .req{color:var(--lime)}
+  .chk{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:2px solid var(--lime);border-radius:12px;padding:12px;margin:12px 0;font-weight:400}
+  .chk input{width:22px;height:22px;flex:none;margin-top:2px}
+  .opts label{display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:10px 12px}
+  .opts input{width:20px;height:20px;flex:none}
+  button{font:700 18px Signika,sans-serif;background:var(--lime);color:#0a1430;border:0;border-radius:13px;padding:15px 20px;width:100%;cursor:pointer;margin-top:18px}
+  button:disabled{opacity:.6}
+  .msg{margin:10px 0;font-weight:600}.err{color:var(--red)}.ok{color:var(--green)}
+  .note{background:rgba(255,107,107,.12);border:1px solid var(--red);border-radius:12px;padding:10px 12px;margin:12px 0}
+  .good{background:rgba(95,211,138,.12);border:1px solid var(--green);border-radius:12px;padding:10px 12px;margin:12px 0}
+  .age{background:#000;border:2px solid var(--red);border-radius:12px;padding:10px 12px;margin:12px 0;text-align:center;font-weight:700}
+  #pv{max-width:100%;max-height:360px;border-radius:12px;border:1px solid var(--border);margin-top:8px;display:none}
+  .terms{white-space:pre-wrap;font-size:14.5px;color:var(--muted);max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px}
+  .hide{display:none}
+  .small{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="w">
+  <img class="logo" src="../logo.jpg" alt="">
+  <div class="v">The Banshee Labyrinth</div>
+  <h1>Your night with us</h1>
+  <div id="top" class="msg">Loading your booking…</div>
+  <div id="main" class="hide">
+    <div class="box"><table id="bk"></table></div>
+    <div class="age">🔞 Strictly 18+ venue · Challenge 21 – anyone who looks under 21 must show valid photo ID</div>
+    <div id="state"></div>
+    <form id="f" autocomplete="on">
+      <h2>The night</h2>
+      <label>Event name <span class="req">*</span><span class="h">As you want it on our What’s On and posters</span></label><input name="name" maxlength="120" required>
+      <label>What kind of night? <span class="req">*</span></label>
+      <select name="type" required><option value="">Choose…</option><option>Gig</option><option>DJ night</option><option>Comedy</option><option>Spoken word / poetry</option><option>Other</option></select>
+      <label>Bands / DJs / acts – in running order <span class="req">*</span><span class="h">One per line, headliner last</span></label><textarea name="acts" required></textarea>
+      <label>Set times<span class="h">If you know them, e.g. “Doors 7pm, Band A 7:30, Band B 8:30…”</span></label><textarea name="times"></textarea>
+      <label>Load-in time you’d like</label><input name="loadin" maxlength="60" placeholder="e.g. 5:30pm">
+      <label>Blurb for our What’s On <span class="req">*</span><span class="h">2–4 sentences that sell the night (max 600 characters)</span></label><textarea name="blurb" maxlength="600" required></textarea>
+      <label>Links<span class="h">Facebook event, band pages, Spotify/Bandcamp – one per line</span></label><textarea name="links"></textarea>
+      <h2>Tickets</h2>
+      <label>Ticket price <span class="req">*</span><span class="h">e.g. “£8 advance / £10 on the door” or “Free”</span></label><input name="price" maxlength="120" required>
+      <label>Where to buy tickets<span class="h">Link to your ticket page, if there is one</span></label><input name="tickets" maxlength="300" placeholder="https://…">
+      <h2>Poster <span class="req">*</span></h2>
+      <div class="small" id="posterhint">Portrait works best. It goes on our What’s On, screens and socials.</div>
+      <input type="file" id="poster" accept="image/*">
+      <img id="pv" alt="Your poster">
+      <h2>Sound and tech</h2>
+      <div class="opts" id="sound">
+        <label><input type="radio" name="soundtech" value="own"> We’ll bring our own sound tech</label>
+        <label><input type="radio" name="soundtech" value="ours"> Please book the Banshee’s sound tech</label>
+        <label><input type="radio" name="soundtech" value="none"> No sound needed</label>
+      </div>
+      <label>Backline and tech needs<span class="h">Drum kit, amps, number of inputs/DIs, anything special</span></label><textarea name="backline"></textarea>
+      <h2>On the night</h2>
+      <label>Contact on the night <span class="req">*</span><span class="h">Who we speak to when you arrive</span></label><input name="contact" maxlength="80" required>
+      <label>Their phone number <span class="req">*</span></label><input name="contactphone" inputmode="tel" maxlength="40" required>
+      <label>Guest list<span class="h">Names, one per line (all must be 18+)</span></label><textarea name="guests"></textarea>
+      <label>Anything else we should know?</label><textarea name="notes"></textarea>
+      <label class="chk"><input type="checkbox" name="age" value="yes" required> <span><b>Strictly 18+ and Challenge 21.</b> I confirm every performer, crew member, guest and audience member will be 18 or over, and that anyone who looks under 21 must show valid photo ID or won’t be let in. I’ll make sure my bands and audience know.</span></label>
+      <div id="termsbox" class="hide"><div class="terms" id="terms"></div>
+        <label class="chk"><input type="checkbox" name="terms" value="yes"> <span>I’ve read and accept the Banshee Labyrinth promoter terms above.</span></label></div>
+      <button type="submit" id="go">Send to the Banshee</button>
+      <div class="msg" id="fm"></div>
+      <div class="small">You can come back to this page and change things until we confirm your night.</div>
+    </form>
+  </div>
+</div>
+<script>
+var Q={};location.search.slice(1).split('&').forEach(function(p){var a=p.split('=');if(a[0])Q[decodeURIComponent(a[0])]=decodeURIComponent((a[1]||'').replace(/\+/g,' '))});
+var GAS=/^[A-Za-z0-9_-]{20,}$/.test(Q.s||'')?'https://script.google.com/macros/s/'+Q.s+'/exec':'', POSTER=null, HADPOSTER=false, TERMS=false;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fail(t){$('top').className='msg err';$('top').textContent=t}
+if(!GAS||!Q.id||!Q.sig)fail('This link isn’t complete – please use the button in our email.');
+else fetch(GAS+'?id='+encodeURIComponent(Q.id)+'&exp='+encodeURIComponent(Q.exp)+'&sig='+encodeURIComponent(Q.sig),{credentials:'omit'})
+  .then(function(r){return r.json()}).then(show).catch(function(){fail('We couldn’t load your booking – please try again in a minute, or reply to our email.')});
+function show(j){
+  if(!j.ok){fail(j.error||'Something went wrong');return}
+  var b=j.booking||{}; $('top').textContent=''; $('main').classList.remove('hide');
+  var rows=[['Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['Deposit',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – to secure the date'):''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]];
+  $('bk').innerHTML=rows.filter(function(r){return r[1]}).map(function(r){return'<tr><td>'+esc(r[0])+'</td><td><b>'+esc(r[1])+'</b></td></tr>'}).join('');
+  if(j.status==='sentback'&&j.note)$('state').innerHTML='<div class="note"><b>Please change:</b><br>'+esc(j.note).replace(/\n/g,'<br>')+'</div>';
+  else if(j.status==='received')$('state').innerHTML='<div class="good">✓ We’ve got your details'+(j.subAt?' (sent '+new Date(j.subAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+')':'')+' – we’ll check them and confirm. You can still change anything below.</div>';
+  if(j.status==='accepted'){$('state').innerHTML='<div class="good"><b>✓ Your night is confirmed.</b> If anything needs changing now, just reply to our email.</div>';$('f').classList.add('hide');return}
+  if(j.status==='cancelled'){$('state').innerHTML='<div class="note">This booking has been cancelled. Please get in touch if that’s not right.</div>';$('f').classList.add('hide');return}
+  if(b.terms){TERMS=true;$('termsbox').classList.remove('hide');$('terms').textContent=b.terms;document.querySelector('[name=terms]').required=true}
+  var s=j.sub||{}, f=$('f');
+  ['name','type','acts','times','loadin','blurb','links','price','tickets','backline','contact','contactphone','guests','notes'].forEach(function(k){if(s[k]!=null&&f.elements[k])f.elements[k].value=s[k]});
+  if(!s.name&&b.title&&!/^tbc/i.test(b.title))f.elements['name'].value=b.title;
+  var st=s.soundtech||b.tech||''; [].forEach.call(document.querySelectorAll('[name=soundtech]'),function(r){r.checked=r.value===st});
+  HADPOSTER=!!j.poster; if(HADPOSTER)$('posterhint').textContent='✓ We have your poster. Choose a new picture only if you want to replace it.';
+  if(j.status)$('go').textContent='Send the changes';
+}
+$('poster').onchange=function(){
+  var file=this.files&&this.files[0]; POSTER=null; if(!file)return;
+  var img=new Image(), url=URL.createObjectURL(file);
+  img.onload=function(){var m=2000,w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,m/Math.max(w,h));
+    var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    POSTER=c.toDataURL('image/jpeg',0.86);$('pv').src=POSTER;$('pv').style.display='block';URL.revokeObjectURL(url)};
+  img.onerror=function(){alert('That file doesn’t look like a picture – please choose a JPG or PNG.')};
+  img.src=url;
+};
+$('f').onsubmit=function(e){
+  e.preventDefault(); var f=$('f'), d={};
+  ['name','type','acts','times','loadin','blurb','links','price','tickets','backline','contact','contactphone','guests','notes'].forEach(function(k){d[k]=f.elements[k].value.trim()});
+  var st=document.querySelector('[name=soundtech]:checked'); d.soundtech=st?st.value:'';
+  d.age=f.elements['age'].checked?'yes':''; d.terms=TERMS&&f.elements['terms'].checked?'yes':'';
+  var miss=[]; if(!d.soundtech)miss.push('sound'); if(!POSTER&&!HADPOSTER)miss.push('your poster');
+  if(miss.length){$('fm').className='msg err';$('fm').textContent='Please add '+miss.join(' and ')+'.';return}
+  $('go').disabled=true;$('fm').className='msg';$('fm').textContent=POSTER?'Sending (uploading your poster)…':'Sending…';
+  fetch(GAS,{method:'POST',credentials:'omit',body:JSON.stringify({a:'submit',id:Q.id,exp:Q.exp,sig:Q.sig,data:d,poster:POSTER})})
+    .then(function(r){return r.json()}).then(function(j){
+      $('go').disabled=false;
+      if(!j.ok){$('fm').className='msg err';$('fm').textContent=j.error||'That didn’t go through – please try again.';return}
+      $('f').classList.add('hide');
+      $('state').innerHTML='<div class="good"><b>✓ Thanks – sent!</b><br>We’ll check everything and email you to confirm. You can open this link again to change anything until then.</div>';
+      window.scrollTo({top:0,behavior:'smooth'});
+    }).catch(function(){$('go').disabled=false;$('fm').className='msg err';$('fm').textContent='That didn’t go through – check your connection and try again.'});
+};
+</script>
+</body>
+</html>
