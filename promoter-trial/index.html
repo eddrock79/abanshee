@@ -60,9 +60,11 @@
     <form id="f" autocomplete="on" novalidate>
       <fieldset id="privset" class="hide" disabled>
       <h2>Your booking</h2>
-      <label>What’s the occasion? <span class="req">*</span><span class="h">e.g. “Sarah’s 30th”, “Work leaving do”</span></label><input name="occasion" maxlength="120" required>
-      <label>Type of party <span class="req">*</span></label>
-      <select name="ptype" required><option value="">Choose…</option><option>Birthday</option><option>Leaving do</option><option>Work night out</option><option>Engagement / wedding</option><option>Wake / memorial</option><option>Just a night out</option><option>Other</option></select>
+      <label>Occasion <span class="req">*</span></label>
+      <select name="occasion" required><option value="">Choose…</option><option>Birthday</option><option>Wedding / reception</option><option>Engagement</option><option>Anniversary</option><option>Funeral / wake</option><option>Christening / naming day</option><option>Leaving do</option><option>Retirement</option><option>Work night out / office party</option><option>Hen / stag do</option><option>Graduation</option><option>Reunion</option><option>Other</option></select>
+      <div id="bdayrow" class="hide"><label>Which birthday? <span class="req">*</span><span class="h">e.g. 30 for a 30th</span></label><input name="bday" inputmode="numeric" maxlength="3"></div>
+      <div id="occotherrow" class="hide"><label>What’s the occasion? <span class="req">*</span></label><input name="occother" maxlength="120"></div>
+      <div id="u18" class="note hide">Sorry – we’re strictly 18+, so we can’t host 18th (or younger) birthday parties, as some guests are likely to be under 18. Send us a message below if you’d like to talk about it.</div>
       <label>Roughly how many guests? <span class="req">*</span></label><input name="pguests" inputmode="numeric" maxlength="20" required>
       <label>When will your guests arrive?</label><input name="arrive" maxlength="60" placeholder="e.g. from 7:30pm">
       <label>Music<span class="h">Anything you’d like – a playlist, a DJ you’re bringing, songs for a special moment</span></label><textarea name="music"></textarea>
@@ -94,7 +96,7 @@
       <h2>On the night</h2>
       <label>Contact on the night <span class="req">*</span><span class="h">Who we speak to when you arrive</span></label><input name="contact" maxlength="80" required>
       <label>Their phone number <span class="req">*</span></label><input name="contactphone" inputmode="tel" maxlength="40" required>
-      <label>Guest list<span class="h">Names, one per line (all must be 18+)</span></label><textarea name="guests"></textarea>
+      <div id="guestrow"><label>Guest list<span class="h">Names, one per line (all must be 18+)</span></label><textarea name="guests"></textarea></div>
       <label>Anything else we should know?</label><textarea name="notes"></textarea>
       <label class="chk"><input type="checkbox" name="age" value="yes" required> <span><b>Strictly 18+ and Challenge 21.</b> <span id="agetxt">I confirm every performer, crew member, guest and audience member will be 18 or over, and that anyone who looks under 21 must show valid photo ID or won’t be let in. I’ll make sure my bands and audience know.</span></span></label>
       <div id="termsbox" class="hide"><div class="terms" id="terms"></div>
@@ -126,11 +128,11 @@ function show(j){
   if(!j.ok){fail(j.error||'Something went wrong');return}
   var b=j.booking||{}; $('top').textContent=''; $('main').classList.remove('hide');
   var PRIV=b.kind==='private'; KIND=b.kind||'promoter';
-  var money=PRIV?[['Deposit',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the room'):''],['Deposit back?',b.spendRule||'']]:[b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):'']];
+  var money=PRIV?[['Deposit',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the room'):''],['Deposit back?',b.spendRule||''],['Sound tech',b.ptech||'']]:[b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):'']];
   var rows=[['Reference',b.ref||''],[PRIV?'Booked by':'Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['Booking',j.status==='accepted'?'':(b.stage||'')],].concat(money,[['How to pay',b.pay||''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]]);
   if(PRIV){$('privset').classList.remove('hide');$('privset').disabled=false;$('pubset').classList.add('hide');$('pubset').disabled=true;
     $('agetxt').textContent='I confirm every guest will be 18 or over, and that anyone who looks under 21 must show valid photo ID or won’t be let in. I’ll make sure my guests know.';
-    $('termsword').textContent='booking';document.querySelector('h1').textContent='Your booking with us';$('mt').placeholder='e.g. Numbers have gone up to 30';}
+    $('guestrow').classList.add('hide');$('termsword').textContent='booking';document.querySelector('h1').textContent='Your booking with us';$('mt').placeholder='e.g. Numbers have gone up to 30';}
   $('bk').innerHTML=rows.filter(function(r){return r[1]}).map(function(r){return'<tr><td>'+esc(r[0])+'</td><td><b>'+esc(r[1])+'</b></td></tr>'}).join('');
   if(j.status==='sentback'&&j.note)$('state').innerHTML='<div class="note"><b>Please change:</b><br>'+esc(j.note).replace(/\n/g,'<br>')+'</div>';
   else if(j.status==='received')$('state').innerHTML='<div class="good">✓ We’ve got your details'+(j.subAt?' (sent '+new Date(j.subAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+')':'')+' – we’ll check them and confirm. You can still change anything below.</div>';
@@ -143,7 +145,8 @@ function show(j){
   if(b.terms){TERMS=true;$('termsbox').classList.remove('hide');$('terms').textContent=b.terms;document.querySelector('[name=terms]').required=true}
   var s=j.sub||{}, f=$('f');
   KEYS().forEach(function(k){if(s[k]!=null&&f.elements[k])f.elements[k].value=s[k]});
-  var nk=PRIV?'occasion':'name'; if(!s[nk]&&b.title&&!/^tbc/i.test(b.title))f.elements[nk].value=b.title;
+  if(PRIV){if(!s.occasion&&b.occ){f.elements.occasion.value=b.occ;f.elements.bday.value=b.bday||'';f.elements.occother.value=b.occother||''}occUI()}
+  else if(!s.name&&b.title&&!/^tbc/i.test(b.title))f.elements.name.value=b.title;
   HADPOSTER=!!j.poster; if(HADPOSTER)$('posterhint').textContent='✓ We have your poster. Choose a new picture only if you want to replace it.';
   if(j.sub)$('go').textContent='Send the changes';
 }
@@ -166,6 +169,12 @@ $('f').onsubmit=function(e){
     var l=el.type==='checkbox'?(el.name==='age'?'the 18+ / Challenge 21 tick':'the terms tick'):((el.closest('label')||el.previousElementSibling||{}).textContent||el.name).replace(/\*.*$/,'').replace(/[\s:?]+$/,'').trim();
     miss.push(l)});
   if(KIND!=='private'&&!POSTER&&!HADPOSTER)miss.push('your poster');
+  if(KIND==='private'){
+    if(d.occasion==='Birthday'&&!/^\d{1,3}$/.test(d.bday)){miss.push('which birthday it is');d.bday=''}
+    if(d.occasion==='Other'&&!d.occother)miss.push('what the occasion is');
+    if(d.occasion!=='Birthday')d.bday=''; if(d.occasion!=='Other')d.occother='';
+    if(!miss.length&&U18()){$('fm').className='msg err';$('fm').textContent='Sorry – we can’t host 18th (or younger) birthday parties as we’re strictly 18+.';f.elements.bday.focus();return}
+  }
   if(first)first.focus();
   if(miss.length){$('fm').className='msg err';$('fm').textContent='Still needed: '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'.';return}
   $('go').disabled=true;$('fm').className='msg';$('fm').textContent=POSTER?'Sending (uploading your poster)…':'Sending…';
@@ -179,7 +188,10 @@ $('f').onsubmit=function(e){
     }).catch(function(){$('go').disabled=false;$('fm').className='msg err';$('fm').textContent='That didn’t go through – check your connection and try again.'});
 };
 var BK={}, KIND='promoter';
-function KEYS(){return KIND==='private'?['occasion','ptype','pguests','arrive','music','food','decor','contact','contactphone','guests','notes']:['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes']}
+function U18(){var f=$('f');return f.elements.occasion.value==='Birthday'&&/^\d+$/.test(f.elements.bday.value.trim())&&+f.elements.bday.value<=18}
+function occUI(){var o=$('f').elements.occasion.value;$('bdayrow').classList.toggle('hide',o!=='Birthday');$('occotherrow').classList.toggle('hide',o!=='Other');$('u18').classList.toggle('hide',!U18())}
+$('f').elements.occasion.onchange=occUI; $('f').elements.bday.oninput=occUI;
+function KEYS(){return KIND==='private'?['occasion','bday','occother','pguests','arrive','music','food','decor','contact','contactphone','notes']:['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes']}
 function drawThread(th,b){BK=b||BK;
   $('thread').innerHTML=th.map(function(m){var d=new Date(m.at);return'<div class="bub '+(m.from==='promoter'?'p':'o')+'"><div class="bw">'+(m.from==='promoter'?'You':'The Banshee')+' · '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</div>'+esc(m.text)+'</div>'}).join('')}
 $('msend').onclick=function(){
