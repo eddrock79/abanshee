@@ -48,7 +48,7 @@
     <div class="box"><table id="bk"></table></div>
     <div class="age">🔞 Strictly 18+ venue · Challenge 21 – anyone who looks under 21 must show valid photo ID</div>
     <div id="state"></div>
-    <form id="f" autocomplete="on">
+    <form id="f" autocomplete="on" novalidate>
       <h2>The night</h2>
       <label>Event name <span class="req">*</span><span class="h">As you want it on our What’s On and posters</span></label><input name="name" maxlength="120" required>
       <label>What kind of night? <span class="req">*</span></label>
@@ -122,14 +122,19 @@ $('f').onsubmit=function(e){
   ['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes'].forEach(function(k){d[k]=f.elements[k].value.trim()});
   d.soundtech='ours';
   d.age=f.elements['age'].checked?'yes':''; d.terms=TERMS&&f.elements['terms'].checked?'yes':'';
-  var miss=[]; if(!POSTER&&!HADPOSTER)miss.push('your poster');
-  if(miss.length){$('fm').className='msg err';$('fm').textContent='Please add '+miss.join(' and ')+'.';return}
+  var miss=[], first=null;
+  [].forEach.call(f.querySelectorAll('[required]'),function(el){if(el.checkValidity())return;first=first||el;
+    var l=el.type==='checkbox'?(el.name==='age'?'the 18+ / Challenge 21 tick':'the terms tick'):((el.closest('label')||el.previousElementSibling||{}).textContent||el.name).replace(/\*.*$/,'').replace(/[\s:?]+$/,'').trim();
+    miss.push(l)});
+  if(!POSTER&&!HADPOSTER)miss.push('your poster');
+  if(first)first.focus();
+  if(miss.length){$('fm').className='msg err';$('fm').textContent='Still needed: '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'.';return}
   $('go').disabled=true;$('fm').className='msg';$('fm').textContent=POSTER?'Sending (uploading your poster)…':'Sending…';
   fetch(GAS,{method:'POST',credentials:'omit',body:JSON.stringify({a:'submit',id:Q.id,exp:Q.exp,sig:Q.sig,data:d,poster:POSTER})})
     .then(function(r){return r.json()}).then(function(j){
       $('go').disabled=false;
       if(!j.ok){$('fm').className='msg err';$('fm').textContent=j.error||'That didn’t go through – please try again.';return}
-      $('f').classList.add('hide');
+      $('f').classList.add('hide'); $('fm').textContent='';
       $('state').innerHTML='<div class="good"><b>✓ Thanks – sent!</b><br>We’ll check everything and email you to confirm. You can open this link again to change anything until then.</div>';
       window.scrollTo({top:0,behavior:'smooth'});
     }).catch(function(){$('go').disabled=false;$('fm').className='msg err';$('fm').textContent='That didn’t go through – check your connection and try again.'});
