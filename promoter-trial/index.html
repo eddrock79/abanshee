@@ -32,12 +32,16 @@
   .note{background:rgba(255,107,107,.12);border:1px solid var(--red);border-radius:12px;padding:10px 12px;margin:12px 0}
   .bub{max-width:88%;border-radius:12px;padding:8px 11px;margin:6px 0;white-space:pre-wrap;word-wrap:break-word;font-size:15px}
   .bub.p{background:rgba(183,220,53,.14);border:1px solid var(--lime);margin-left:auto}.bub.o{background:var(--surface);border:1px solid var(--border)}
-  .bub .w{font-size:12.5px;color:var(--muted);margin-bottom:2px}
+  .bub .bw{font-size:12.5px;color:var(--muted);margin-bottom:2px}
   .good{background:rgba(95,211,138,.12);border:1px solid var(--green);border-radius:12px;padding:10px 12px;margin:12px 0}
   .age{background:#000;border:2px solid var(--red);border-radius:12px;padding:10px 12px;margin:12px 0;text-align:center;font-weight:700}
   #pv{max-width:100%;max-height:360px;border-radius:12px;border:1px solid var(--border);margin-top:8px;display:none}
   .terms{white-space:pre-wrap;font-size:14.5px;color:var(--muted);max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px}
   .hide{display:none}
+  .steps{display:flex;gap:4px;margin:14px 0 4px}.steps div{flex:1;text-align:center;font-size:12.5px;color:var(--muted);padding-top:22px;position:relative}
+  .steps div:before{content:'';position:absolute;top:4px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;border:2px solid var(--border);background:#071533}
+  .steps div.done{color:var(--text)}.steps div.done:before{background:var(--lime);border-color:var(--lime)}
+  .todo{background:rgba(255,181,71,.10);border:1px solid #ffb547;border-radius:12px;padding:10px 12px;margin:10px 0}.todo li{margin:4px 0}
   fieldset{border:0;margin:0;padding:0;min-width:0}
   .small{color:var(--muted);font-size:14px}
 </style>
@@ -49,6 +53,7 @@
   <h1>Your night with us</h1>
   <div id="top" class="msg">Loading your booking…</div>
   <div id="main" class="hide">
+    <div id="steps"></div><div id="todo"></div>
     <div class="box"><table id="bk"></table></div>
     <div class="age">🔞 Strictly 18+ venue · Challenge 21 – anyone who looks under 21 must show valid photo ID</div>
     <div id="state"></div>
@@ -122,7 +127,7 @@ function show(j){
   var b=j.booking||{}; $('top').textContent=''; $('main').classList.remove('hide');
   var PRIV=b.kind==='private'; KIND=b.kind||'promoter';
   var money=PRIV?[['Deposit',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the room'):''],['Deposit back?',b.spendRule||'']]:[b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):'']];
-  var rows=[[PRIV?'Booked by':'Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['Booking',j.status==='accepted'?'':(b.stage||'')],].concat(money,[['How to pay',b.pay||''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]]);
+  var rows=[['Reference',b.ref||''],[PRIV?'Booked by':'Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['Booking',j.status==='accepted'?'':(b.stage||'')],].concat(money,[['How to pay',b.pay||''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]]);
   if(PRIV){$('privset').classList.remove('hide');$('privset').disabled=false;$('pubset').classList.add('hide');$('pubset').disabled=true;
     $('agetxt').textContent='I confirm every guest will be 18 or over, and that anyone who looks under 21 must show valid photo ID or won’t be let in. I’ll make sure my guests know.';
     $('termsword').textContent='booking';document.querySelector('h1').textContent='Your booking with us';$('mt').placeholder='e.g. Numbers have gone up to 30';}
@@ -130,6 +135,9 @@ function show(j){
   if(j.status==='sentback'&&j.note)$('state').innerHTML='<div class="note"><b>Please change:</b><br>'+esc(j.note).replace(/\n/g,'<br>')+'</div>';
   else if(j.status==='received')$('state').innerHTML='<div class="good">✓ We’ve got your details'+(j.subAt?' (sent '+new Date(j.subAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+')':'')+' – we’ll check them and confirm. You can still change anything below.</div>';
   drawThread(j.thread||[],b); if(j.status!=='cancelled')$('msgbox').classList.remove('hide');
+  if(b.enquiry){document.querySelector('h1').textContent='Your enquiry';$('bk').innerHTML=b.ref?'<tr><td>Reference</td><td><b>'+esc(b.ref)+'</b></td></tr>':'';
+    $('state').innerHTML='<div class="good">Thanks for getting in touch – we’ll reply here and by email. Add any more questions below.</div>';$('f').classList.add('hide');return}
+  progress(j,b);
   if(j.status==='accepted'){$('state').innerHTML='<div class="good"><b>✓ Your night is confirmed.</b> If anything needs changing now, send us a message below.</div>';$('f').classList.add('hide');return}
   if(j.status==='cancelled'){$('state').innerHTML='<div class="note">This booking has been cancelled. Please get in touch if that’s not right.</div>';$('f').classList.add('hide');return}
   if(b.terms){TERMS=true;$('termsbox').classList.remove('hide');$('terms').textContent=b.terms;document.querySelector('[name=terms]').required=true}
@@ -173,7 +181,7 @@ $('f').onsubmit=function(e){
 var BK={}, KIND='promoter';
 function KEYS(){return KIND==='private'?['occasion','ptype','pguests','arrive','music','food','decor','contact','contactphone','guests','notes']:['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes']}
 function drawThread(th,b){BK=b||BK;
-  $('thread').innerHTML=th.map(function(m){var d=new Date(m.at);return'<div class="bub '+(m.from==='promoter'?'p':'o')+'"><div class="w">'+(m.from==='promoter'?'You':'The Banshee')+' · '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</div>'+esc(m.text)+'</div>'}).join('')}
+  $('thread').innerHTML=th.map(function(m){var d=new Date(m.at);return'<div class="bub '+(m.from==='promoter'?'p':'o')+'"><div class="bw">'+(m.from==='promoter'?'You':'The Banshee')+' · '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</div>'+esc(m.text)+'</div>'}).join('')}
 $('msend').onclick=function(){
   var t=$('mt').value.trim(); if(!t){$('mm').className='msg err';$('mm').textContent='Type your message first.';return}
   $('msend').disabled=true;$('mm').className='msg';$('mm').textContent='Sending…';
@@ -183,6 +191,19 @@ $('msend').onclick=function(){
       $('mt').value='';$('mm').className='msg ok';$('mm').textContent='✓ Sent – thanks.';drawThread(j.thread||[])})
     .catch(function(){$('msend').disabled=false;$('mm').className='msg err';$('mm').textContent='That didn’t go through – check your connection and try again.'});
 };
+function progress(j,b){
+  var sent=!!j.sub||j.status==='received'||j.status==='accepted', fee=!!b.deposit&&!(b.kind!=='private'&&b.techpay==='pub');
+  var st=[['Date held',true]]; if(fee)st.push([b.kind==='private'?'Deposit paid':'Fee paid',!b.feeOwed]); st.push(['Details sent',sent],['Confirmed',j.status==='accepted']);
+  $('steps').innerHTML='<div class="steps">'+st.map(function(x){return'<div class="'+(x[1]?'done':'')+'">'+esc(x[0])+'</div>'}).join('')+'</div>';
+  var t=[];
+  if(b.depositOutcome)$('todo').innerHTML='<div class="good"><b>'+esc(b.depositOutcome)+'</b></div>';
+  else{
+    if(b.feeOwed&&b.deposit)t.push('Pay your '+esc(b.deposit)+' '+esc(b.feeLabel||'deposit')+(b.pay?' – '+esc(b.pay):''));
+    if(j.status==='sentback')t.push('Make the changes we asked for (in red below)');
+    else if(!sent&&j.status!=='accepted')t.push('Fill in your details below'+(b.due?' by '+esc(b.due):''));
+    $('todo').innerHTML=t.length?'<div class="todo"><b>Still to do</b><ul style="margin:6px 0 0;padding-left:20px">'+t.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ul></div>':'';
+  }
+}
 </script>
 </body>
 </html>

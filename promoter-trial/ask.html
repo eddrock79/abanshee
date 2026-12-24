@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Ask about a booking – The Banshee Labyrinth</title>
+<!-- 24 Dec 2026 TRIAL: public "ask about a booking" form + "lost your booking link". Talks to the trial Google script.
+     If the script is ever re-deployed as a NEW deployment, update DEP below. Not linked from the site yet. -->
+<link href="https://fonts.googleapis.com/css2?family=Bevan&family=Signika:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#04102c;--surface:#0b1a3d;--border:#22386b;--lime:#b7dc35;--red:#ff6b6b;--amber:#ffb547;--green:#5fd38a;--text:#eef1f8;--muted:#9aa6c4}
+  *{box-sizing:border-box}html,body{margin:0}
+  body{background:var(--bg);color:var(--text);font:17px/1.45 Signika,system-ui,sans-serif}
+  .w{max-width:640px;margin:0 auto;padding:18px 16px 80px}
+  .logo{display:block;max-width:150px;margin:0 auto 6px;border-radius:12px}
+  .v{color:var(--lime);letter-spacing:.18em;text-transform:uppercase;font-size:13px;font-weight:700;text-align:center}
+  h1{font:400 25px Bevan,serif;margin:10px 0 6px;text-align:center}h2{font:400 18px Bevan,serif;margin:26px 0 6px;color:var(--lime)}
+  .box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin:12px 0}
+  table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px solid var(--border);vertical-align:top}td:first-child{color:var(--muted);width:40%}
+  label{display:block;margin:14px 0 5px;font-weight:600}label .h{display:block;font-weight:400;color:var(--muted);font-size:14.5px}
+  input,select,textarea{width:100%;font:17px Signika,sans-serif;padding:11px 12px;border-radius:11px;border:1px solid var(--border);background:#071533;color:var(--text)}
+  textarea{min-height:90px}
+  .req{color:var(--lime)}
+  .chk{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:2px solid var(--lime);border-radius:12px;padding:12px;margin:12px 0;font-weight:400}
+  .chk input{width:22px;height:22px;flex:none;margin-top:2px}
+  .opts label{display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:10px 12px}
+  .opts input{width:20px;height:20px;flex:none}
+  button{font:700 18px Signika,sans-serif;background:var(--lime);color:#0a1430;border:0;border-radius:13px;padding:15px 20px;width:100%;cursor:pointer;margin-top:18px}
+  button:disabled{opacity:.6}
+  .msg{margin:10px 0;font-weight:600}.err{color:var(--red)}.ok{color:var(--green)}
+  .note{background:rgba(255,107,107,.12);border:1px solid var(--red);border-radius:12px;padding:10px 12px;margin:12px 0}
+  .bub{max-width:88%;border-radius:12px;padding:8px 11px;margin:6px 0;white-space:pre-wrap;word-wrap:break-word;font-size:15px}
+  .bub.p{background:rgba(183,220,53,.14);border:1px solid var(--lime);margin-left:auto}.bub.o{background:var(--surface);border:1px solid var(--border)}
+  .bub .bw{font-size:12.5px;color:var(--muted);margin-bottom:2px}
+  .good{background:rgba(95,211,138,.12);border:1px solid var(--green);border-radius:12px;padding:10px 12px;margin:12px 0}
+  .age{background:#000;border:2px solid var(--red);border-radius:12px;padding:10px 12px;margin:12px 0;text-align:center;font-weight:700}
+  #pv{max-width:100%;max-height:360px;border-radius:12px;border:1px solid var(--border);margin-top:8px;display:none}
+  .terms{white-space:pre-wrap;font-size:14.5px;color:var(--muted);max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px}
+  .hide{display:none}
+  .steps{display:flex;gap:4px;margin:14px 0 4px}.steps div{flex:1;text-align:center;font-size:12.5px;color:var(--muted);padding-top:22px;position:relative}
+  .steps div:before{content:'';position:absolute;top:4px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;border:2px solid var(--border);background:#071533}
+  .steps div.done{color:var(--text)}.steps div.done:before{background:var(--lime);border-color:var(--lime)}
+  .todo{background:rgba(255,181,71,.10);border:1px solid #ffb547;border-radius:12px;padding:10px 12px;margin:10px 0}.todo li{margin:4px 0}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  .small{color:var(--muted);font-size:14px}
+  .tabs{display:flex;gap:6px;margin:14px 0}.tabs button{margin:0;padding:11px;font-size:15.5px;background:var(--surface);color:var(--text);border:1px solid var(--border)}.tabs button.on{background:var(--lime);color:#0a1430}
+  .trap{position:absolute;left:-5000px}
+</style>
+</head>
+<body>
+<div class="w">
+  <img class="logo" src="../logo.jpg" alt="">
+  <div class="v">The Banshee Labyrinth</div>
+  <h1>Ask about a booking</h1>
+  <div class="tabs"><button type="button" id="t1" class="on">Ask a question</button><button type="button" id="t2">Lost your booking link?</button></div>
+
+  <form id="ask" novalidate>
+    <div class="small">Private parties, room hire or a promoter night – ask us anything and we’ll reply by email. Everything stays together with your booking.</div>
+    <div class="age">🔞 Strictly 18+ venue · Challenge 21 – anyone who looks under 21 must show valid photo ID</div>
+    <label>Your name <span class="req">*</span></label><input name="name" maxlength="80" required autocomplete="name">
+    <label>Email <span class="req">*</span></label><input name="email" type="email" maxlength="120" required autocomplete="email">
+    <label>Phone</label><input name="phone" inputmode="tel" maxlength="40" autocomplete="tel">
+    <label>What’s it for?</label><select name="kind"><option value="private">A private party / room hire</option><option value="promoter">A gig or club night I’m promoting</option></select>
+    <label>Which room?</label><select name="room"><option value="">Not sure – suggest one</option><option>Cave Bar</option><option>Molly's Chamber</option><option>Bar 13</option><option>The Vault (Pool Table Room)</option><option>MQS Lounge</option><option>Cinema</option></select>
+    <label>Date you’d like</label><input name="date" type="date">
+    <label>Roughly how many guests?</label><input name="guests" inputmode="numeric" maxlength="20">
+    <label>Your question <span class="req">*</span></label><textarea name="question" maxlength="2000" required placeholder="e.g. Is the Cave Bar free on the 14th? What does it cost?"></textarea>
+    <div class="small" style="margin-top:8px">Private hire: usually a small deposit (e.g. £30 for the Cave Bar), given back if the bar takes over an agreed amount on the night.</div>
+    <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="chk"><input type="checkbox" name="age" value="yes" required> <span><b>Strictly 18+ and Challenge 21.</b> I understand everyone must be 18 or over, and anyone who looks under 21 must show valid photo ID.</span></label>
+    <button type="submit" id="go">Send my question</button>
+    <div class="msg" id="fm"></div>
+  </form>
+
+  <form id="lost" class="hide" novalidate>
+    <div class="small">Enter your booking reference (it’s in the subject of our emails, e.g. BL-1042) and the email you booked with. If they match, we’ll email you the link to your booking page.</div>
+    <label>Booking reference</label><input name="ref" maxlength="12" placeholder="BL-1042" autocapitalize="characters">
+    <label>Email</label><input name="email" type="email" maxlength="120" autocomplete="email">
+    <button type="submit" id="go2">Email me my link</button>
+    <div class="msg" id="lm"></div>
+  </form>
+</div>
+<script>
+var DEP='AKfycbxjoA3g2TMVDdu_kD3gHHEd4PAUnrFHnEjPsJv1pknzetunt7FHRlNO91y8qEW3vWK7tw', GAS='https://script.google.com/macros/s/'+DEP+'/exec';
+function $(i){return document.getElementById(i)}
+function tab(n){$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);$('ask').classList.toggle('hide',n!==1);$('lost').classList.toggle('hide',n!==2)}
+$('t1').onclick=function(){tab(1)}; $('t2').onclick=function(){tab(2)}; if(/lost/.test(location.hash))tab(2);
+function post(body){return fetch(GAS,{method:'POST',credentials:'omit',body:JSON.stringify(body)}).then(function(r){return r.json()})}
+$('ask').onsubmit=function(e){
+  e.preventDefault(); var f=$('ask'), miss=[];
+  if(!f.elements.name.value.trim())miss.push('your name');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.elements.email.value.trim()))miss.push('your email');
+  if(!f.elements.question.value.trim())miss.push('your question');
+  if(!f.elements.age.checked)miss.push('the 18+ / Challenge 21 tick');
+  if(miss.length){$('fm').className='msg err';$('fm').textContent='Still needed: '+miss.join(', ')+'.';return}
+  var d={}; ['name','email','phone','kind','room','date','guests','question','website'].forEach(function(k){d[k]=f.elements[k].value.trim()}); d.age='yes';
+  $('go').disabled=true;$('fm').className='msg';$('fm').textContent='Sending…';
+  post({a:'enquiry',data:d}).then(function(j){$('go').disabled=false;
+    if(!j.ok){$('fm').className='msg err';$('fm').textContent=j.error||'That didn’t go through – please try again.';return}
+    f.innerHTML='<div class="good"><b>✓ Thanks – we’ve got your question.</b><br>We’ll reply by email, usually within a day or two. Our reply has a link to your own page where you can see the whole conversation.</div>';
+  }).catch(function(){$('go').disabled=false;$('fm').className='msg err';$('fm').textContent='That didn’t go through – check your connection and try again.'});
+};
+$('lost').onsubmit=function(e){
+  e.preventDefault(); var f=$('lost'), r=f.elements.ref.value.trim(), m=f.elements.email.value.trim();
+  if(!r||!m){$('lm').className='msg err';$('lm').textContent='Add your booking reference and email.';return}
+  $('go2').disabled=true;$('lm').className='msg';$('lm').textContent='Checking…';
+  post({a:'lost',ref:r,email:m}).then(function(j){$('go2').disabled=false;
+    $('lm').className=j.ok?'msg ok':'msg err';$('lm').textContent=j.ok?'If that matches a booking, we’ve emailed the link – check your inbox (and spam).':(j.error||'Please try again.')})
+  .catch(function(){$('go2').disabled=false;$('lm').className='msg err';$('lm').textContent='That didn’t go through – please try again.'});
+};
+</script>
+</body>
+</html>
