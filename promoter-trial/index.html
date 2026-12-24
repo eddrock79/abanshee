@@ -30,6 +30,9 @@
   button:disabled{opacity:.6}
   .msg{margin:10px 0;font-weight:600}.err{color:var(--red)}.ok{color:var(--green)}
   .note{background:rgba(255,107,107,.12);border:1px solid var(--red);border-radius:12px;padding:10px 12px;margin:12px 0}
+  .bub{max-width:88%;border-radius:12px;padding:8px 11px;margin:6px 0;white-space:pre-wrap;word-wrap:break-word;font-size:15px}
+  .bub.p{background:rgba(183,220,53,.14);border:1px solid var(--lime);margin-left:auto}.bub.o{background:var(--surface);border:1px solid var(--border)}
+  .bub .w{font-size:12.5px;color:var(--muted);margin-bottom:2px}
   .good{background:rgba(95,211,138,.12);border:1px solid var(--green);border-radius:12px;padding:10px 12px;margin:12px 0}
   .age{background:#000;border:2px solid var(--red);border-radius:12px;padding:10px 12px;margin:12px 0;text-align:center;font-weight:700}
   #pv{max-width:100%;max-height:360px;border-radius:12px;border:1px solid var(--border);margin-top:8px;display:none}
@@ -81,6 +84,14 @@
       <div class="msg" id="fm"></div>
       <div class="small">You can come back to this page and change things until we confirm your night.</div>
     </form>
+    <div id="msgbox" class="hide">
+      <h2>Messages about this night</h2>
+      <div class="small">Any updates or questions about this night – they go straight to the Banshee team and stay with this booking.</div>
+      <div id="thread"></div>
+      <textarea id="mt" placeholder="e.g. Headliner confirmed, poster coming Friday"></textarea>
+      <button type="button" id="msend">Send message</button>
+      <div class="msg" id="mm"></div>
+    </div>
   </div>
 </div>
 <script>
@@ -95,11 +106,12 @@ else fetch(GAS+'?id='+encodeURIComponent(Q.id)+'&exp='+encodeURIComponent(Q.exp)
 function show(j){
   if(!j.ok){fail(j.error||'Something went wrong');return}
   var b=j.booking||{}; $('top').textContent=''; $('main').classList.remove('hide');
-  var rows=[['Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['Booking',j.status==='accepted'?'':(b.stage||'')],b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]];
+  var rows=[['Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['How to pay',b.pay||''],['Booking',j.status==='accepted'?'':(b.stage||'')],b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]];
   $('bk').innerHTML=rows.filter(function(r){return r[1]}).map(function(r){return'<tr><td>'+esc(r[0])+'</td><td><b>'+esc(r[1])+'</b></td></tr>'}).join('');
   if(j.status==='sentback'&&j.note)$('state').innerHTML='<div class="note"><b>Please change:</b><br>'+esc(j.note).replace(/\n/g,'<br>')+'</div>';
   else if(j.status==='received')$('state').innerHTML='<div class="good">✓ We’ve got your details'+(j.subAt?' (sent '+new Date(j.subAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+')':'')+' – we’ll check them and confirm. You can still change anything below.</div>';
-  if(j.status==='accepted'){$('state').innerHTML='<div class="good"><b>✓ Your night is confirmed.</b> If anything needs changing now, just reply to our email.</div>';$('f').classList.add('hide');return}
+  drawThread(j.thread||[],b); if(j.status!=='cancelled')$('msgbox').classList.remove('hide');
+  if(j.status==='accepted'){$('state').innerHTML='<div class="good"><b>✓ Your night is confirmed.</b> If anything needs changing now, send us a message below.</div>';$('f').classList.add('hide');return}
   if(j.status==='cancelled'){$('state').innerHTML='<div class="note">This booking has been cancelled. Please get in touch if that’s not right.</div>';$('f').classList.add('hide');return}
   if(b.terms){TERMS=true;$('termsbox').classList.remove('hide');$('terms').textContent=b.terms;document.querySelector('[name=terms]').required=true}
   var s=j.sub||{}, f=$('f');
@@ -138,6 +150,18 @@ $('f').onsubmit=function(e){
       $('state').innerHTML='<div class="good"><b>✓ Thanks – sent!</b><br>We’ll check everything and email you to confirm. You can open this link again to change anything until then.</div>';
       window.scrollTo({top:0,behavior:'smooth'});
     }).catch(function(){$('go').disabled=false;$('fm').className='msg err';$('fm').textContent='That didn’t go through – check your connection and try again.'});
+};
+var BK={};
+function drawThread(th,b){BK=b||BK;
+  $('thread').innerHTML=th.map(function(m){var d=new Date(m.at);return'<div class="bub '+(m.from==='promoter'?'p':'o')+'"><div class="w">'+(m.from==='promoter'?'You':'The Banshee')+' · '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</div>'+esc(m.text)+'</div>'}).join('')}
+$('msend').onclick=function(){
+  var t=$('mt').value.trim(); if(!t){$('mm').className='msg err';$('mm').textContent='Type your message first.';return}
+  $('msend').disabled=true;$('mm').className='msg';$('mm').textContent='Sending…';
+  fetch(GAS,{method:'POST',credentials:'omit',body:JSON.stringify({a:'msg',id:Q.id,exp:Q.exp,sig:Q.sig,text:t})})
+    .then(function(r){return r.json()}).then(function(j){$('msend').disabled=false;
+      if(!j.ok){$('mm').className='msg err';$('mm').textContent=j.error==='unknown action'||!j.error?'Messages aren’t switched on yet – please reply to our email instead.':j.error;return}
+      $('mt').value='';$('mm').className='msg ok';$('mm').textContent='✓ Sent – thanks.';drawThread(j.thread||[])})
+    .catch(function(){$('msend').disabled=false;$('mm').className='msg err';$('mm').textContent='That didn’t go through – check your connection and try again.'});
 };
 </script>
 </body>
