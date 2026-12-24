@@ -67,6 +67,7 @@
       <img id="pv" alt="Your poster">
       <h2>Sound and tech</h2>
       <div class="small" id="sound"><b>Our own sound tech runs every show at the Banshee</b> – you don’t need to bring or book one. Just tell us what you need below.</div>
+      <label>Sound engineer you’d like to work with (optional)<span class="h">If you have someone you prefer, give their name and number. They can work alongside our tech – we’ll confirm with you first.</span></label><input name="engineer" maxlength="150">
       <label>Backline and tech needs<span class="h">Drum kit, amps, number of inputs/DIs, anything special</span></label><textarea name="backline"></textarea>
       <h2>On the night</h2>
       <label>Contact on the night <span class="req">*</span><span class="h">Who we speak to when you arrive</span></label><input name="contact" maxlength="80" required>
@@ -102,7 +103,7 @@ function show(j){
   if(j.status==='cancelled'){$('state').innerHTML='<div class="note">This booking has been cancelled. Please get in touch if that’s not right.</div>';$('f').classList.add('hide');return}
   if(b.terms){TERMS=true;$('termsbox').classList.remove('hide');$('terms').textContent=b.terms;document.querySelector('[name=terms]').required=true}
   var s=j.sub||{}, f=$('f');
-  ['name','type','acts','times','loadin','blurb','links','price','tickets','backline','contact','contactphone','guests','notes'].forEach(function(k){if(s[k]!=null&&f.elements[k])f.elements[k].value=s[k]});
+  ['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes'].forEach(function(k){if(s[k]!=null&&f.elements[k])f.elements[k].value=s[k]});
   if(!s.name&&b.title&&!/^tbc/i.test(b.title))f.elements['name'].value=b.title;
   HADPOSTER=!!j.poster; if(HADPOSTER)$('posterhint').textContent='✓ We have your poster. Choose a new picture only if you want to replace it.';
   if(j.status)$('go').textContent='Send the changes';
@@ -118,7 +119,7 @@ $('poster').onchange=function(){
 };
 $('f').onsubmit=function(e){
   e.preventDefault(); var f=$('f'), d={};
-  ['name','type','acts','times','loadin','blurb','links','price','tickets','backline','contact','contactphone','guests','notes'].forEach(function(k){d[k]=f.elements[k].value.trim()});
+  ['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes'].forEach(function(k){d[k]=f.elements[k].value.trim()});
   d.soundtech='ours';
   d.age=f.elements['age'].checked?'yes':''; d.terms=TERMS&&f.elements['terms'].checked?'yes':'';
   var miss=[]; if(!POSTER&&!HADPOSTER)miss.push('your poster');
