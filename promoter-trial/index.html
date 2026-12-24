@@ -95,7 +95,7 @@ else fetch(GAS+'?id='+encodeURIComponent(Q.id)+'&exp='+encodeURIComponent(Q.exp)
 function show(j){
   if(!j.ok){fail(j.error||'Something went wrong');return}
   var b=j.booking||{}; $('top').textContent=''; $('main').classList.remove('hide');
-  var rows=[['Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]];
+  var rows=[['Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['Booking',j.status==='accepted'?'':(b.stage||'')],b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]];
   $('bk').innerHTML=rows.filter(function(r){return r[1]}).map(function(r){return'<tr><td>'+esc(r[0])+'</td><td><b>'+esc(r[1])+'</b></td></tr>'}).join('');
   if(j.status==='sentback'&&j.note)$('state').innerHTML='<div class="note"><b>Please change:</b><br>'+esc(j.note).replace(/\n/g,'<br>')+'</div>';
   else if(j.status==='received')$('state').innerHTML='<div class="good">✓ We’ve got your details'+(j.subAt?' (sent '+new Date(j.subAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+')':'')+' – we’ll check them and confirm. You can still change anything below.</div>';
