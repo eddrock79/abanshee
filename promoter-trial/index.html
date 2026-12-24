@@ -137,7 +137,7 @@ function show(j){
   KEYS().forEach(function(k){if(s[k]!=null&&f.elements[k])f.elements[k].value=s[k]});
   var nk=PRIV?'occasion':'name'; if(!s[nk]&&b.title&&!/^tbc/i.test(b.title))f.elements[nk].value=b.title;
   HADPOSTER=!!j.poster; if(HADPOSTER)$('posterhint').textContent='✓ We have your poster. Choose a new picture only if you want to replace it.';
-  if(j.status)$('go').textContent='Send the changes';
+  if(j.sub)$('go').textContent='Send the changes';
 }
 $('poster').onchange=function(){
   var file=this.files&&this.files[0]; POSTER=null; if(!file)return;
