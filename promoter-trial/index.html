@@ -66,11 +66,7 @@
       <input type="file" id="poster" accept="image/*">
       <img id="pv" alt="Your poster">
       <h2>Sound and tech</h2>
-      <div class="opts" id="sound">
-        <label><input type="radio" name="soundtech" value="own"> We’ll bring our own sound tech</label>
-        <label><input type="radio" name="soundtech" value="ours"> Please book the Banshee’s sound tech</label>
-        <label><input type="radio" name="soundtech" value="none"> No sound needed</label>
-      </div>
+      <div class="small" id="sound"><b>Our own sound tech runs every show at the Banshee</b> – you don’t need to bring or book one. Just tell us what you need below.</div>
       <label>Backline and tech needs<span class="h">Drum kit, amps, number of inputs/DIs, anything special</span></label><textarea name="backline"></textarea>
       <h2>On the night</h2>
       <label>Contact on the night <span class="req">*</span><span class="h">Who we speak to when you arrive</span></label><input name="contact" maxlength="80" required>
@@ -108,7 +104,6 @@ function show(j){
   var s=j.sub||{}, f=$('f');
   ['name','type','acts','times','loadin','blurb','links','price','tickets','backline','contact','contactphone','guests','notes'].forEach(function(k){if(s[k]!=null&&f.elements[k])f.elements[k].value=s[k]});
   if(!s.name&&b.title&&!/^tbc/i.test(b.title))f.elements['name'].value=b.title;
-  var st=s.soundtech||b.tech||''; [].forEach.call(document.querySelectorAll('[name=soundtech]'),function(r){r.checked=r.value===st});
   HADPOSTER=!!j.poster; if(HADPOSTER)$('posterhint').textContent='✓ We have your poster. Choose a new picture only if you want to replace it.';
   if(j.status)$('go').textContent='Send the changes';
 }
@@ -124,9 +119,9 @@ $('poster').onchange=function(){
 $('f').onsubmit=function(e){
   e.preventDefault(); var f=$('f'), d={};
   ['name','type','acts','times','loadin','blurb','links','price','tickets','backline','contact','contactphone','guests','notes'].forEach(function(k){d[k]=f.elements[k].value.trim()});
-  var st=document.querySelector('[name=soundtech]:checked'); d.soundtech=st?st.value:'';
+  d.soundtech='ours';
   d.age=f.elements['age'].checked?'yes':''; d.terms=TERMS&&f.elements['terms'].checked?'yes':'';
-  var miss=[]; if(!d.soundtech)miss.push('sound'); if(!POSTER&&!HADPOSTER)miss.push('your poster');
+  var miss=[]; if(!POSTER&&!HADPOSTER)miss.push('your poster');
   if(miss.length){$('fm').className='msg err';$('fm').textContent='Please add '+miss.join(' and ')+'.';return}
   $('go').disabled=true;$('fm').className='msg';$('fm').textContent=POSTER?'Sending (uploading your poster)…':'Sending…';
   fetch(GAS,{method:'POST',credentials:'omit',body:JSON.stringify({a:'submit',id:Q.id,exp:Q.exp,sig:Q.sig,data:d,poster:POSTER})})
