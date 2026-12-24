@@ -38,6 +38,7 @@
   #pv{max-width:100%;max-height:360px;border-radius:12px;border:1px solid var(--border);margin-top:8px;display:none}
   .terms{white-space:pre-wrap;font-size:14.5px;color:var(--muted);max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px}
   .hide{display:none}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
   .small{color:var(--muted);font-size:14px}
 </style>
 </head>
@@ -52,6 +53,18 @@
     <div class="age">🔞 Strictly 18+ venue · Challenge 21 – anyone who looks under 21 must show valid photo ID</div>
     <div id="state"></div>
     <form id="f" autocomplete="on" novalidate>
+      <fieldset id="privset" class="hide" disabled>
+      <h2>Your booking</h2>
+      <label>What’s the occasion? <span class="req">*</span><span class="h">e.g. “Sarah’s 30th”, “Work leaving do”</span></label><input name="occasion" maxlength="120" required>
+      <label>Type of party <span class="req">*</span></label>
+      <select name="ptype" required><option value="">Choose…</option><option>Birthday</option><option>Leaving do</option><option>Work night out</option><option>Engagement / wedding</option><option>Wake / memorial</option><option>Just a night out</option><option>Other</option></select>
+      <label>Roughly how many guests? <span class="req">*</span></label><input name="pguests" inputmode="numeric" maxlength="20" required>
+      <label>When will your guests arrive?</label><input name="arrive" maxlength="60" placeholder="e.g. from 7:30pm">
+      <label>Music<span class="h">Anything you’d like – a playlist, a DJ you’re bringing, songs for a special moment</span></label><textarea name="music"></textarea>
+      <label>Food or cake<span class="h">Bringing a cake? Anything else food-wise we should know?</span></label><textarea name="food"></textarea>
+      <label>Decorations<span class="h">Anything you’d like to bring or put up</span></label><textarea name="decor"></textarea>
+      </fieldset>
+      <fieldset id="pubset">
       <h2>The night</h2>
       <label>Event name <span class="req">*</span><span class="h">As you want it on our What’s On and posters</span></label><input name="name" maxlength="120" required>
       <label>What kind of night? <span class="req">*</span></label>
@@ -72,14 +85,15 @@
       <div class="small" id="sound"><b>Our own sound tech runs every show at the Banshee</b> – you don’t need to bring or book one. Just tell us what you need below.</div>
       <label>Any of our sound techs you’d like again? (optional)<span class="h">If you’ve worked with one of our sound techs before and would like them for this night, tell us who. We’ll do our best but can’t always promise.</span></label><input name="engineer" maxlength="150">
       <label>Backline and tech needs<span class="h">Drum kit, amps, number of inputs/DIs, anything special</span></label><textarea name="backline"></textarea>
+      </fieldset>
       <h2>On the night</h2>
       <label>Contact on the night <span class="req">*</span><span class="h">Who we speak to when you arrive</span></label><input name="contact" maxlength="80" required>
       <label>Their phone number <span class="req">*</span></label><input name="contactphone" inputmode="tel" maxlength="40" required>
       <label>Guest list<span class="h">Names, one per line (all must be 18+)</span></label><textarea name="guests"></textarea>
       <label>Anything else we should know?</label><textarea name="notes"></textarea>
-      <label class="chk"><input type="checkbox" name="age" value="yes" required> <span><b>Strictly 18+ and Challenge 21.</b> I confirm every performer, crew member, guest and audience member will be 18 or over, and that anyone who looks under 21 must show valid photo ID or won’t be let in. I’ll make sure my bands and audience know.</span></label>
+      <label class="chk"><input type="checkbox" name="age" value="yes" required> <span><b>Strictly 18+ and Challenge 21.</b> <span id="agetxt">I confirm every performer, crew member, guest and audience member will be 18 or over, and that anyone who looks under 21 must show valid photo ID or won’t be let in. I’ll make sure my bands and audience know.</span></span></label>
       <div id="termsbox" class="hide"><div class="terms" id="terms"></div>
-        <label class="chk"><input type="checkbox" name="terms" value="yes"> <span>I’ve read and accept the Banshee Labyrinth promoter terms above.</span></label></div>
+        <label class="chk"><input type="checkbox" name="terms" value="yes"> <span>I’ve read and accept the Banshee Labyrinth <span id="termsword">promoter</span> terms above.</span></label></div>
       <button type="submit" id="go">Send to the Banshee</button>
       <div class="msg" id="fm"></div>
       <div class="small">You can come back to this page and change things until we confirm your night.</div>
@@ -106,7 +120,12 @@ else fetch(GAS+'?id='+encodeURIComponent(Q.id)+'&exp='+encodeURIComponent(Q.exp)
 function show(j){
   if(!j.ok){fail(j.error||'Something went wrong');return}
   var b=j.booking||{}; $('top').textContent=''; $('main').classList.remove('hide');
-  var rows=[['Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['Booking',j.status==='accepted'?'':(b.stage||'')],b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):''],['How to pay',b.pay||''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]];
+  var PRIV=b.kind==='private'; KIND=b.kind||'promoter';
+  var money=PRIV?[['Deposit',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the room'):''],['Deposit back?',b.spendRule||'']]:[b.techpay==='pub'?['Sound tech','Covered by the Banshee']:['Sound tech fee',b.deposit?b.deposit+(b.paid?' – paid, thank you':' – secures the date and pays our sound tech (not refundable if the night is cancelled)'):'']];
+  var rows=[[PRIV?'Booked by':'Promoter',b.promoter],['Date',b.date],['Time',b.time],['Room',b.room],['Booking',j.status==='accepted'?'':(b.stage||'')],].concat(money,[['How to pay',b.pay||''],['Deal',b.deal],['Details needed by',j.status==='accepted'?'':b.due]]);
+  if(PRIV){$('privset').classList.remove('hide');$('privset').disabled=false;$('pubset').classList.add('hide');$('pubset').disabled=true;
+    $('agetxt').textContent='I confirm every guest will be 18 or over, and that anyone who looks under 21 must show valid photo ID or won’t be let in. I’ll make sure my guests know.';
+    $('termsword').textContent='booking';document.querySelector('h1').textContent='Your booking with us';$('mt').placeholder='e.g. Numbers have gone up to 30';}
   $('bk').innerHTML=rows.filter(function(r){return r[1]}).map(function(r){return'<tr><td>'+esc(r[0])+'</td><td><b>'+esc(r[1])+'</b></td></tr>'}).join('');
   if(j.status==='sentback'&&j.note)$('state').innerHTML='<div class="note"><b>Please change:</b><br>'+esc(j.note).replace(/\n/g,'<br>')+'</div>';
   else if(j.status==='received')$('state').innerHTML='<div class="good">✓ We’ve got your details'+(j.subAt?' (sent '+new Date(j.subAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+')':'')+' – we’ll check them and confirm. You can still change anything below.</div>';
@@ -115,8 +134,8 @@ function show(j){
   if(j.status==='cancelled'){$('state').innerHTML='<div class="note">This booking has been cancelled. Please get in touch if that’s not right.</div>';$('f').classList.add('hide');return}
   if(b.terms){TERMS=true;$('termsbox').classList.remove('hide');$('terms').textContent=b.terms;document.querySelector('[name=terms]').required=true}
   var s=j.sub||{}, f=$('f');
-  ['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes'].forEach(function(k){if(s[k]!=null&&f.elements[k])f.elements[k].value=s[k]});
-  if(!s.name&&b.title&&!/^tbc/i.test(b.title))f.elements['name'].value=b.title;
+  KEYS().forEach(function(k){if(s[k]!=null&&f.elements[k])f.elements[k].value=s[k]});
+  var nk=PRIV?'occasion':'name'; if(!s[nk]&&b.title&&!/^tbc/i.test(b.title))f.elements[nk].value=b.title;
   HADPOSTER=!!j.poster; if(HADPOSTER)$('posterhint').textContent='✓ We have your poster. Choose a new picture only if you want to replace it.';
   if(j.status)$('go').textContent='Send the changes';
 }
@@ -131,14 +150,14 @@ $('poster').onchange=function(){
 };
 $('f').onsubmit=function(e){
   e.preventDefault(); var f=$('f'), d={};
-  ['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes'].forEach(function(k){d[k]=f.elements[k].value.trim()});
-  d.soundtech='ours';
+  KEYS().forEach(function(k){d[k]=f.elements[k].value.trim()});
+  if(KIND!=='private')d.soundtech='ours';
   d.age=f.elements['age'].checked?'yes':''; d.terms=TERMS&&f.elements['terms'].checked?'yes':'';
   var miss=[], first=null;
   [].forEach.call(f.querySelectorAll('[required]'),function(el){if(el.checkValidity())return;first=first||el;
     var l=el.type==='checkbox'?(el.name==='age'?'the 18+ / Challenge 21 tick':'the terms tick'):((el.closest('label')||el.previousElementSibling||{}).textContent||el.name).replace(/\*.*$/,'').replace(/[\s:?]+$/,'').trim();
     miss.push(l)});
-  if(!POSTER&&!HADPOSTER)miss.push('your poster');
+  if(KIND!=='private'&&!POSTER&&!HADPOSTER)miss.push('your poster');
   if(first)first.focus();
   if(miss.length){$('fm').className='msg err';$('fm').textContent='Still needed: '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+'.';return}
   $('go').disabled=true;$('fm').className='msg';$('fm').textContent=POSTER?'Sending (uploading your poster)…':'Sending…';
@@ -151,7 +170,8 @@ $('f').onsubmit=function(e){
       window.scrollTo({top:0,behavior:'smooth'});
     }).catch(function(){$('go').disabled=false;$('fm').className='msg err';$('fm').textContent='That didn’t go through – check your connection and try again.'});
 };
-var BK={};
+var BK={}, KIND='promoter';
+function KEYS(){return KIND==='private'?['occasion','ptype','pguests','arrive','music','food','decor','contact','contactphone','guests','notes']:['name','type','acts','times','loadin','blurb','links','price','tickets','engineer','backline','contact','contactphone','guests','notes']}
 function drawThread(th,b){BK=b||BK;
   $('thread').innerHTML=th.map(function(m){var d=new Date(m.at);return'<div class="bub '+(m.from==='promoter'?'p':'o')+'"><div class="w">'+(m.from==='promoter'?'You':'The Banshee')+' · '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</div>'+esc(m.text)+'</div>'}).join('')}
 $('msend').onclick=function(){
